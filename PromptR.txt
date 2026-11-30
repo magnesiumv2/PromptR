@@ -534,60 +534,38 @@ MainTab:Button({
 -- ============================================================
 MainTab:Button({
     Title = ":kick",
-    Desc = "Aguardando alvo sentar para causar Erro 277 de rede",
+    Desc = ":kick (v1): completepunish sem parada",
     Callback = function()
-        if AlvoSelecionado ~= "" then
-            local Players = game:GetService("Players")
-            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
-            local ReplicatedStorage = game:GetService("ReplicatedStorage")
-            
-            local targetPlayer = nil
-            for _, player in pairs(Players:GetPlayers()) do
-                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
-                    targetPlayer = player
-                    break
-                end
+        if not AlvoSelecionado or AlvoSelecionado == "" then return end
+        
+        local Players = game:GetService("Players")
+        local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+        local targetPlayer = nil
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) == 1 then
+                targetPlayer = player
+                break
             end
+        end
+        
+        if targetPlayer then
+            local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+            if not trafficCones then return end
+            if AlvosPersistentes[targetPlayer.UserId] then return end
             
-            if targetPlayer then
-                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
-                
-                if trafficCones then
-                    WindUI:Notify({
-                        Title = "🌐 PromptR Rede", 
-                        Content = "Monitorando " .. targetPlayer.Name .. ". O congelamento de rede ocorrerá assim que ele sentar.", 
-                        Duration = 4
-                    })
-
-                    if _G.KickAtivo then 
-                        _G.KickAtivo = false 
-                        task.wait(0.1) 
-                    end
-                    _G.KickAtivo = true
-
-                    task.spawn(function()
-                        local finalizado = false
-                        local dadoCorrompido = CFrame.new(0/0, math.huge, 0/0) -- Vetor que quebra a rede (NaN)
-
-                        while _G.KickAtivo and targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
-                            if finalizado then break end
-
-                            local character = targetPlayer.Character
-                            local targetHRP = character.HumanoidRootPart
-                            local humanoid = character:FindFirstChildOfClass("Humanoid")
-                            
-                            if humanoid and humanoid.Health <= 0 then
-                                break
-                            end
-                            
-                            local destinoAtaqueCFrame = targetHRP.CFrame
-                            local alvoSentou = false
-                            
-                            -- SE O ALVO SENTAR: Aplica o dado corrompido para derrubar a internet dele
-                            if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
-                                destinoAtaqueCFrame = dadoCorrompido
-                                alvoSentou = true
-                                
+            AlvosPersistentes[targetPlayer.UserId] = true
+            
+            task.spawn(function()
+                while targetPlayer and targetPlayer.Parent == Players and AlvosPersistentes[targetPlayer.UserId] do
+                    local character = targetPlayer.Character
+                    if character and character:FindFirstChild("HumanoidRootPart") then
+                        local targetHRP = character.HumanoidRootPart
+                        local humanoid = character:FindFirstChildOfClass("Humanoid")
+                        if humanoid and humanoid.Health > 0 then
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                                destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
                                 local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
                                 if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
                                     pcall(function()
@@ -597,63 +575,30 @@ MainTab:Button({
                                     end)
                                 end
                             else
-                                -- Se NÃO estiver sentado, os cones continuam seguindo a perna direita
-                                local pernaDireita = character:FindFirstChild("RightLeg") 
-                                    or character:FindFirstChild("RightLowerLeg") 
-                                    or character:FindFirstChild("Right Leg")
-                                
+                                local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
                                 if pernaDireita and pernaDireita:IsA("BasePart") then
-                                    destinoAtaqueCFrame = pernaDireita.CFrame
+                                    destinoPunishCFrame = pernaDireita.CFrame
                                 end
                             end
-                            
-                            local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
-                            
+                            local props = trafficCones:GetChildren()
                             if #props > 0 then
                                 for _, prop in pairs(props) do
-                                    if not _G.KickAtivo or not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
-                                    
+                                    if not AlvosPersistentes[targetPlayer.UserId] then break end
                                     local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
                                     if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
                                         task.spawn(function()
                                             pcall(function()
-                                                setCFrameRemote:InvokeServer(destinoAtaqueCFrame)
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
                                             end)
                                         end)
                                     end
                                 end
                             end
-                            
-                            if alvoSentou then
-                                finalizado = true
-                                task.wait(0.1) 
-                                
-                                -- Limpa os props do mapa após derrubar o jogador
-                                pcall(function()
-                                    local reFolder = ReplicatedStorage:FindFirstChild("RE")
-                                    local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
-                                    if clearEvent then
-                                        clearEvent:FireServer("ClearAllProps")
-                                    end
-                                end)
-                                break
-                            end
-                            
-                            task.wait(0.1) 
                         end
-                        
-                        if _G.KickAtivo then
-                            _G.KickAtivo = false
-                        end
-                    end)
-                else
-                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                    end
+                    task.wait(0.1) 
                 end
-            else
-                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
-            end
-        else
-            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
+            end)
         end
     end
 })
