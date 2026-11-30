@@ -2789,7 +2789,7 @@ for _, player in ipairs(Players:GetPlayers()) do
 end
 Players.PlayerAdded:Connect(monitorarJogador)
 
-local Toggle = Tab:Toggle({
+local Toggle = Kernel:Toggle({
     Title = "prohibited terms to punish offenders",
     Desc = "As soon as PromptR detects online dating, it automatically punishes the user.",
     Value = false,
