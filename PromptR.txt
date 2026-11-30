@@ -2679,6 +2679,125 @@ if pasta then
 end
 end
 })
+
+local Kernel = Window:Tab({
+   Title = "Kernel",
+})
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local LocalPlayer = Players.LocalPlayer
+
+local NAOPODE = {
+    "quer ser meu namorado?",
+    "quer ser minha namorada?",
+    "quer ser meu dono?",
+    "quer ser minha dona?"
+}
+
+local PunishAtivo = false
+local ConexoesChat = {}
+
+local function contemFraseProibida(mensagem)
+    local msgLimpa = string.gsub(string.lower(mensagem), "%?", "")
+    
+    for _, frase in ipairs(NAOPODE) do
+        local fraseLimpa = string.gsub(string.lower(frase), "%?", "")
+        if string.find(msgLimpa, fraseLimpa, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function iniciarPunishNoAlvo(targetPlayer)
+    if not targetPlayer or targetPlayer == LocalPlayer then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+    if not trafficCones then return end
+
+    task.spawn(function()
+        while PunishAtivo and targetPlayer and targetPlayer.Parent == Players do
+            local character = targetPlayer.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = character.HumanoidRootPart
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                
+                if humanoid and humanoid.Health > 0 then
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    
+                    if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                        destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+
+                    local props = trafficCones:GetChildren()
+                    for _, prop in pairs(props) do
+                        if not PunishAtivo then break end
+                        local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                        if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                            task.spawn(function()
+                                pcall(function()
+                                    setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                end)
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.1)
+        end
+    end)
+end
+
+local function monitorarJogador(player)
+    if player == LocalPlayer then return end
+    
+    local conn = player.Chatted:Connect(function(msg)
+        if PunishAtivo and contemFraseProibida(msg) then
+            iniciarPunishNoAlvo(player)
+        end
+    end)
+    table.insert(ConexoesChat, conn)
+end
+
+TextChatService.MessageReceived:Connect(function(textChatMessage)
+    if not PunishAtivo then return end
+    local textSource = textChatMessage.TextSource
+    if textSource then
+        local sender = Players:GetPlayerByUserId(textSource.UserId)
+        if sender and sender ~= LocalPlayer and contemFraseProibida(textChatMessage.Text) then
+            iniciarPunishNoAlvo(sender)
+        end
+    end
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    monitorarJogador(player)
+end
+Players.PlayerAdded:Connect(monitorarJogador)
+
+local Toggle = Tab:Toggle({
+    Title = "prohibited terms to punish offenders",
+    Desc = "As soon as PromptR detects online dating, it automatically punishes the user.",
+    Value = false,
+    Callback = function(state)
+        PunishAtivo = state
+    end
+})
+
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
 return true
 ]]
