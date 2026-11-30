@@ -1,0 +1,44 @@
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function processarComando(message)
+    local msgLower = string.lower(message)
+    if string.sub(msgLower, 1, 18) == ";punish " then
+        executarPersistentPunish(string.sub(message, 19))
+        return true
+    elseif string.sub(msgLower, 1, 20) == ";unpunish " then
+        executarUnpersistentPunish(string.sub(message, 21))
+        return true
+    end
+    return false
+end
+
+-- 1. Suporte para jogos com o Chat Novo (TextChatService)
+if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+    local generalChannel = TextChatService:WaitForChild("TextChannels"):WaitForChild("RBXGeneral")
+    generalChannel.ShouldDeliverCallback = function(message)
+        if string.sub(message.Text, 1, 1) == ";" then
+            processarComando(message.Text)
+            return false -- Cancela o envio para o servidor e esconde de todos
+        end
+        return true
+    end
+else
+    -- 2. Suporte para jogos com o Chat Antigo (LegacyChatService)
+    local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+    local sayMessage = chatEvents and chatEvents:FindFirstChild("SayMessageRequest")
+    if sayMessage and hookmetamethod then
+        local oldNamecall
+        oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+            local args = {...}
+            if self == sayMessage and getnamecallmethod() == "FireServer" then
+                local text = args[1]
+                if type(text) == "string" and string.sub(text, 1, 1) == ":" then
+                    processarComando(text)
+                    return nil -- Bloqueia o envio da mensagem ao servidor
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+    end
+end
