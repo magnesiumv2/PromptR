@@ -2760,7 +2760,15 @@ local NAOPODE = {
     "quer ser meu namorado?",
     "quer ser minha namorada?",
     "quer ser meu dono?",
-    "quer ser minha dona?"
+    "quer ser minha dona?",
+    "mor",
+    "vd",
+    "vida",
+    "amr",
+    "tem dona?",
+    "tem dono?",
+    "oi amor",
+    "dono",
 }
 
 local PunishAtivo = false
@@ -2878,6 +2886,10 @@ local FAKEFRIEND = {
     "são minhas amigas"
     "amg",
     "amigo",
+    "amiga",
+    "quero ser sua amiga",
+    "quero ser seu amigo",
+    "somos amigos",
 }
 
 local PunishFakeFriendAtivo = false
