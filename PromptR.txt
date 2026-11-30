@@ -749,25 +749,48 @@ MainTab:Button({
         end
 
         if not targetPlayer or not targetPlayer.Character then return end
+        local targetHRP = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not targetHRP then return end
 
         local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
         local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
         if not trafficCones then return end
 
-        local voidCFrame = CFrame.new(0, -99999999999999999999, 0)
         local humanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
-
         if humanoid and humanoid.SeatPart and humanoid.SeatPart:IsA("BasePart") then
             pcall(function()
                 humanoid.SeatPart.Anchored = false
             end)
         end
 
-        for _, prop in ipairs(trafficCones:GetChildren()) do
+        local ajusteVelocidade = 0.2
+        local deslocamento = targetHRP.AssemblyLinearVelocity * ajusteVelocidade
+        local posicaoPrevista = targetHRP.Position + deslocamento
+        local cframePrevisto = CFrame.new(posicaoPrevista) * targetHRP.CFrame.Rotation
+
+        local voidCFrame = CFrame.new(0, -99999999999999999999, 0)
+        local props = trafficCones:GetChildren()
+
+        for _, prop in ipairs(props) do
             local remote = prop:FindFirstChild("SetCurrentCFrame")
             if remote and remote:IsA("RemoteFunction") then
-                task.spawn(pcall, function()
-                    remote:InvokeServer(voidCFrame)
+                task.spawn(function()
+                    pcall(function()
+                        remote:InvokeServer(cframePrevisto)
+                    end)
+                end)
+            end
+        end
+
+        task.wait(0.25)
+
+        for _, prop in ipairs(props) do
+            local remote = prop:FindFirstChild("SetCurrentCFrame")
+            if remote and remote:IsA("RemoteFunction") then
+                task.spawn(function()
+                    pcall(function()
+                        remote:InvokeServer(voidCFrame)
+                    end)
                 end)
             end
         end
