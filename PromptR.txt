@@ -2876,6 +2876,8 @@ local FAKEFRIEND = {
     "quer ser minha amiga?",
     "são meus amigos",
     "são minhas amigas"
+    "amg",
+    "amigo",
 }
 
 local PunishFakeFriendAtivo = false
