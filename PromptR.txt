@@ -2902,8 +2902,71 @@ Kernel:Toggle({
 
 local FastBoot = Kernel:Section({
    Title = "FastBoot",
-   Icon = " "
+   Icon = "cpu",
 })
+local User = game:GetService("Players").LocalPlayer
+local BruteMode
+local BruteResistance = false
+
+FastBoot:Button({
+   Title = "Root",
+   Desc = "Para virar superusuário",
+   Callback = function()
+      Window:SetTitle("PromptR (Re-Continued): (Root#"..User.DisplayName..")-[~]")
+      WindUI:SetTheme("Crimson")
+
+      if not BruteMode then
+         BruteMode = Instance.new("Sound")
+         BruteMode.Name = "BrutalPromptR"
+         BruteMode.Parent = game:GetService("SoundService")
+         BruteMode.SoundId = "rbxassetid://1845819130"
+         BruteMode.Volume = 2
+         BruteMode.Looped = true
+         BruteMode:Play()
+      end
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = true
+
+if not BruteResistance then
+    BruteResistance = true
+    task.spawn(function()
+        while BruteResistance do
+            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+            if pasta then
+                for _, v in ipairs(pasta:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+            end
+            task.wait(0.2)
+        end
+    end)
+end
+   end
+})
+
+FastBoot:Button({
+   Title = "Exit",
+   Desc = "Para voltar ao usuário comum",
+   Callback = function()
+      Window:SetTitle("PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]")
+      WindUI:SetTheme("Dark")
+
+
+      if BruteMode then
+         BruteMode:Destroy()
+         BruteMode = nil
+      end
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
+
+BruteResistance = false
+local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+if pasta then
+    for _, v in ipairs(pasta:GetDescendants()) do
+        if v:IsA("BasePart") then v.CanCollide = true end
+    end
+end
+end
+})
+
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
 return true
 ]]
