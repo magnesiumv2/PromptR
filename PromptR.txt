@@ -2771,7 +2771,7 @@ local RootFile = Window:Tab({
 
 RootFile:Button({
     Title = "Mass Kick",
-    Desc = "#Hydra -T "game:GetService("Players")/1Too1l",
+    Desc = "#Hydra -T 'game:GetService('Players')/1Too1l",
     Callback = function()
         local player = game:GetService("Players").LocalPlayer
         if not player then return end
@@ -2788,7 +2788,7 @@ RootFile:Button({
 
         -- Notificação inicial de encerramento solicitada
         WindUI:Notify({ 
-            Title = "Congestion in: game:GetService("Players")", 
+            Title = "Congestion in: game:GetService('Players')", 
             Content = "Mass Kick: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
             Duration = 17 
         })
