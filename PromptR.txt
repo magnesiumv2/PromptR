@@ -2899,6 +2899,11 @@ Kernel:Toggle({
         PunishFakeFriendAtivo = state
     end
 })
+
+local FastBoot = Kernel:Section({
+   Title = "FastBoot",
+   Icon = " "
+})
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
 return true
 ]]
