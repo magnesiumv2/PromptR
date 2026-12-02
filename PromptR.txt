@@ -4,7 +4,7 @@ local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/magnes
 
 -- 2. Cria a Janela Principal (Padrão VoidWare)
 local Window = WindUI:CreateWindow({
-    Title = "PromptR (Re-Continued)",
+    Title = "PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]",
     Author = "TEEA - (Táticas Especiais e Estratégias Avançadas). Developed by PersistanceExploiter (Magnesium)",
     Icon = "terminal",
     Size = UDim2.fromOffset(550, 380),
