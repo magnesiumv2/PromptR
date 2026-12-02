@@ -2757,6 +2757,7 @@ local FastBoot = Kernel:Section({
 
 local BruteMode
 local BruteResistance = false
+local RootFile
 
 FastBoot:Button({
    Title = "Root",
@@ -2766,6 +2767,7 @@ FastBoot:Button({
       WindUI:SetTheme("Crimson")
 
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = true
+RootFile:Unlock()
 
       if not BruteMode then
          BruteMode = Instance.new("Sound")
@@ -2806,7 +2808,7 @@ FastBoot:Button({
          BruteMode = nil
       end
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
-
+RootFile:Lock()
 BruteResistance = false
 local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
 if pasta then
@@ -2820,6 +2822,7 @@ end
 local RootFile = Window:Tab({
    Title = "#",
    Icon = "cpu",
+   Locked = true,
 })
 
 RootFile:Button({
