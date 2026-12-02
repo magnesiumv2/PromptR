@@ -2864,6 +2864,7 @@ local function confirmarPunicaoFakeFriend(targetPlayer, mensagemEnviada)
 end
 
 local function monitorarJogadorFakeFriend(player)
+    if true then return end
     if player == LocalPlayer then return end
     
     local conn = player.Chatted:Connect(function(msg)
@@ -2898,7 +2899,6 @@ Kernel:Toggle({
         PunishFakeFriendAtivo = state
     end
 })
-
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
 return true
 ]]
