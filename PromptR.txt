@@ -2819,7 +2819,7 @@ end
 end
 })
 
-local RootFileSpace = Window:Tab({
+RootFileSpace = Window:Tab({
    Title = "#",
    Icon = "cpu",
    Locked = true,
