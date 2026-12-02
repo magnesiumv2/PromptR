@@ -2764,6 +2764,59 @@ FastBoot:Button({
    Callback = function()
       Window:SetTitle("PromptR (Re-Continued): (Root#"..User.DisplayName..")-[~]")
       WindUI:SetTheme("Crimson")
+
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = true
+
+      if not BruteMode then
+         BruteMode = Instance.new("Sound")
+         BruteMode.Name = "BrutalPromptR"
+         BruteMode.Parent = game:GetService("SoundService")
+         BruteMode.SoundId = "rbxassetid://1845819130"
+         BruteMode.Volume = 2
+         BruteMode.Looped = true
+         BruteMode:Play()
+      end
+
+if not BruteResistance then
+    BruteResistance = true
+    task.spawn(function()
+        while BruteResistance do
+            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+            if pasta then
+                for _, v in ipairs(pasta:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+            end
+            task.wait(0.2)
+        end
+    end)
+end
+   end
+})
+
+FastBoot:Button({
+   Title = "Exit",
+   Desc = "Para voltar ao usuário comum",
+   Callback = function()
+      Window:SetTitle("PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]")
+      WindUI:SetTheme("Dark")
+
+      if BruteMode then
+         BruteMode:Destroy()
+         BruteMode = nil
+      end
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
+
+BruteResistance = false
+local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+if pasta then
+    for _, v in ipairs(pasta:GetDescendants()) do
+        if v:IsA("BasePart") then v.CanCollide = true end
+    end
+end
+end
+})
+
 local RootFile = Window:Tab({
    Title = "#",
    Icon = "cpu",
@@ -2810,7 +2863,7 @@ RootFile:Button({
                         fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
                     end
                 end
-                if m % 15 == 0 then task.wait(0.4) end
+                if m % 15 == 0 then task.wait(0.5) end
             end
         end)
 
@@ -2845,55 +2898,6 @@ RootFile:Button({
         task.wait(0.5)
     end
 })
-
-      if not BruteMode then
-         BruteMode = Instance.new("Sound")
-         BruteMode.Name = "BrutalPromptR"
-         BruteMode.Parent = game:GetService("SoundService")
-         BruteMode.SoundId = "rbxassetid://1845819130"
-         BruteMode.Volume = 2
-         BruteMode.Looped = true
-         BruteMode:Play()
-      end
-
-if not BruteResistance then
-    BruteResistance = true
-    task.spawn(function()
-        while BruteResistance do
-            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
-            if pasta then
-                for _, v in ipairs(pasta:GetDescendants()) do
-                    if v:IsA("BasePart") then v.CanCollide = false end
-                end
-            end
-            task.wait(0.2)
-        end
-    end)
-end
-   end
-})
-
-FastBoot:Button({
-   Title = "Exit",
-   Desc = "Para voltar ao usuário comum",
-   Callback = function()
-      Window:SetTitle("PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]")
-      WindUI:SetTheme("Dark")
-
-      if BruteMode then
-         BruteMode:Destroy()
-         BruteMode = nil
-      end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9]:Destroy()
-
-BruteResistance = false
-local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
-if pasta then
-    for _, v in ipairs(pasta:GetDescendants()) do
-        if v:IsA("BasePart") then v.CanCollide = true end
-    end
-end
-end
-})
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
 return true
 ]]
