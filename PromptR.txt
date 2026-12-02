@@ -2884,7 +2884,7 @@ FastBoot:Button({
          BruteMode:Destroy()
          BruteMode = nil
       end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[6]:Destroy()
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9]:Destroy()
 
 BruteResistance = false
 local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
