@@ -1,4 +1,5 @@
 _G.LModdersPanel = [[
+local User = game:GetService("Players").LocalPlayer
 local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/magnesiumv2/PromptR/refs/heads/main/main.lua.txt"))()
 
 -- 2. Cria a Janela Principal (Padrão VoidWare)
@@ -2312,87 +2313,6 @@ Inform:Button({
     end
 })
 
-local Server = Window:Tab({
-   Title = "Server",
-})
-
-Server:Button({
-    Title = "Fatal .1",
-    Desc = "acione duas vezes rapidamente e espere 17 s",
-    Callback = function()
-        local player = game:GetService("Players").LocalPlayer
-        if not player then return end
-        local replicatedStorage = game:GetService("ReplicatedStorage")
-
-        local character = player.Character or player.CharacterAdded:Wait()
-        local rootpart = character:WaitForChild("HumanoidRootPart", 10)
-        if not rootpart then return end
-        local oldcf = rootpart.CFrame
-
-        local re = replicatedStorage:FindFirstChild("RE")
-        local toolRemote = re and re:FindFirstChild("1Too1l")
-        if not toolRemote then return end
-
-        -- Notificação inicial de encerramento solicitada
-        WindUI:Notify({ 
-            Title = "Brute Prompt's Server Denial of Service (Fatal .1)", 
-            Content = "Fatal .1: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
-            Duration = 17 
-        })
-
-        task.spawn(function()
-            for m = 1, 500 do
-                task.spawn(function()
-                    if toolRemote:IsA("RemoteFunction") then
-                        toolRemote:InvokeServer("PickingTools", "FireHose")
-                    else
-                        toolRemote:FireServer("PickingTools", "FireHose")
-                    end
-                end)
-
-                local backpack = player:FindFirstChild("Backpack")
-                if backpack then
-                    local fireHose = backpack:FindFirstChild("FireHose")
-                    if fireHose and fireHose:FindFirstChild("ToolSound") then
-                        fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
-                    end
-                end
-                if m % 15 == 0 then task.wait(0.4) end
-            end
-        end)
-
-        task.wait(0.4)
-        player.CharacterRemoving:Wait()
-        local newCharacter = player.CharacterAdded:Wait()
-        local newRootPart = newCharacter:WaitForChild("HumanoidRootPart", 15)
-        local humanoid = newCharacter:WaitForChild("Humanoid", 15)
-
-        if newRootPart and humanoid then
-            task.wait(0.7)
-            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-            newRootPart.CFrame = oldcf
-            newRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        end
-
-        task.wait(0.5)
-
-        local backpack = player:WaitForChild("Backpack", 10)
-        if backpack then
-            local items = backpack:GetChildren()
-            local equipCount = 0
-            for i = 1, #items do
-                local item = items[i]
-                if item:IsA("Tool") and item.Name == "FireHose" then
-                    equipCount = equipCount + 1
-                    task.defer(function() item.Parent = newCharacter end)
-                    if equipCount % 8 == 0 then task.wait(0.02) end 
-                end
-            end
-        end
-        task.wait(0.5)
-    end
-})
-
 local Client = Window:Tab({
    Title = "Client",
 })
@@ -2547,76 +2467,6 @@ game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFram
 wait(1)
 
 game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Anchored = false
-end
-})
-
-local Vers = Window:Tab({ 
-   Title = "Version & Config",
-})
-
-local Variation = Vers:Section({
-   Title = "Version & Variation",
-})
-
-local BruteMode
-local BruteResistance = false
-
-Variation:Button({
-   Title = "Brutal Version (Brute PromptR)",
-   Desc = "Para caso for fazer uma 'batalha de exploiters' para deixar o PromptR mais agressivo e Ignorante",
-   Callback = function()
-      Window:SetTitle("Brute PromptR")
-      WindUI:SetTheme("Crimson")
-
-      if not BruteMode then
-         BruteMode = Instance.new("Sound")
-         BruteMode.Name = "BrutalPromptR"
-         BruteMode.Parent = game:GetService("SoundService")
-         BruteMode.SoundId = "rbxassetid://1845819130"
-         BruteMode.Volume = 2
-         BruteMode.Looped = true
-         BruteMode:Play()
-      end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = true
-
-if not BruteResistance then
-    BruteResistance = true
-    task.spawn(function()
-        while BruteResistance do
-            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
-            if pasta then
-                for _, v in ipairs(pasta:GetDescendants()) do
-                    if v:IsA("BasePart") then v.CanCollide = false end
-                end
-            end
-            task.wait(0.2)
-        end
-    end)
-end
-   end
-})
-
-Variation:Button({
-   Title = "Admin Version (PromptR)",
-   Desc = "Para caso quiser voltar ao painel original estratégico padrão",
-   Callback = function()
-      Window:SetTitle("PromptR (Re-Continued)")
-      WindUI:SetTheme("Dark")
-
-
-      if BruteMode then
-         BruteMode:Destroy()
-         BruteMode = nil
-      end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
-
-BruteResistance = false
-local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
-if pasta then
-    for _, v in ipairs(pasta:GetDescendants()) do
-        if v:IsA("BasePart") then v.CanCollide = true end
-    end
-end
 end
 })
 
@@ -2904,7 +2754,7 @@ local FastBoot = Kernel:Section({
    Title = "FastBoot",
    Icon = "cpu",
 })
-local User = game:GetService("Players").LocalPlayer
+
 local BruteMode
 local BruteResistance = false
 
@@ -2914,6 +2764,87 @@ FastBoot:Button({
    Callback = function()
       Window:SetTitle("PromptR (Re-Continued): (Root#"..User.DisplayName..")-[~]")
       WindUI:SetTheme("Crimson")
+local RootFile = Window:Tab({
+   Title = "#",
+   Icon = "cpu",
+})
+
+RootFile:Button({
+    Title = "Mass Kick",
+    Desc = "#Hydra -T "game:GetService("Players")/1Too1l",
+    Callback = function()
+        local player = game:GetService("Players").LocalPlayer
+        if not player then return end
+        local replicatedStorage = game:GetService("ReplicatedStorage")
+
+        local character = player.Character or player.CharacterAdded:Wait()
+        local rootpart = character:WaitForChild("HumanoidRootPart", 10)
+        if not rootpart then return end
+        local oldcf = rootpart.CFrame
+
+        local re = replicatedStorage:FindFirstChild("RE")
+        local toolRemote = re and re:FindFirstChild("1Too1l")
+        if not toolRemote then return end
+
+        -- Notificação inicial de encerramento solicitada
+        WindUI:Notify({ 
+            Title = "Congestion in: game:GetService("Players")", 
+            Content = "Mass Kick: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
+            Duration = 17 
+        })
+
+        task.spawn(function()
+            for m = 1, 3000 do
+                task.spawn(function()
+                    if toolRemote:IsA("RemoteFunction") then
+                        toolRemote:InvokeServer("PickingTools", "FireHose")
+                    else
+                        toolRemote:FireServer("PickingTools", "FireHose")
+                    end
+                end)
+
+                local backpack = player:FindFirstChild("Backpack")
+                if backpack then
+                    local fireHose = backpack:FindFirstChild("FireHose")
+                    if fireHose and fireHose:FindFirstChild("ToolSound") then
+                        fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
+                    end
+                end
+                if m % 15 == 0 then task.wait(0.4) end
+            end
+        end)
+
+        task.wait(0.4)
+        player.CharacterRemoving:Wait()
+        local newCharacter = player.CharacterAdded:Wait()
+        local newRootPart = newCharacter:WaitForChild("HumanoidRootPart", 15)
+        local humanoid = newCharacter:WaitForChild("Humanoid", 15)
+
+        if newRootPart and humanoid then
+            task.wait(0.7)
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            newRootPart.CFrame = oldcf
+            newRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end
+
+        task.wait(0.5)
+
+        local backpack = player:WaitForChild("Backpack", 10)
+        if backpack then
+            local items = backpack:GetChildren()
+            local equipCount = 0
+            for i = 1, #items do
+                local item = items[i]
+                if item:IsA("Tool") and item.Name == "FireHose" then
+                    equipCount = equipCount + 1
+                    task.defer(function() item.Parent = newCharacter end)
+                    if equipCount % 8 == 0 then task.wait(0.02) end 
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+})
 
       if not BruteMode then
          BruteMode = Instance.new("Sound")
@@ -2924,7 +2855,6 @@ FastBoot:Button({
          BruteMode.Looped = true
          BruteMode:Play()
       end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = true
 
 if not BruteResistance then
     BruteResistance = true
@@ -2950,12 +2880,11 @@ FastBoot:Button({
       Window:SetTitle("PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]")
       WindUI:SetTheme("Dark")
 
-
       if BruteMode then
          BruteMode:Destroy()
          BruteMode = nil
       end
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[6]:Destroy()
 
 BruteResistance = false
 local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
@@ -2966,7 +2895,5 @@ if pasta then
 end
 end
 })
-
-game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[5].Visible = false
 return true
 ]]
