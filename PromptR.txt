@@ -2490,6 +2490,22 @@ local NAOPODE = {
     "tem dono?",
     "oi amor",
     "dono",
+    "dona",
+    "nmr",
+    "nmrd",
+    "gato",
+    "gata",
+    "gatinha",
+    "gatinho",
+    "lindo",
+    "linda",
+    "gostosa",
+    "gostoso",
+    "gsz",
+    "gstz",
+    "nm",
+    "namo",
+    "nm",
 }
 
 local PunishAtivo = false
@@ -2611,6 +2627,9 @@ local FAKEFRIEND = {
     "quero ser sua amiga",
     "quero ser seu amigo",
     "somos amigos",
+    "migo",
+    "miga",
+    "amizade",
 }
 
 local PunishFakeFriendAtivo = false
@@ -2743,7 +2762,7 @@ Players.PlayerAdded:Connect(monitorarJogadorFakeFriend)
 
 Kernel:Toggle({
     Title = "prohibited terms to punishing offenders",
-    Desc = "You need to authorize the panel for it to punish the words.",
+    Desc = "You need to authorize the panel for it to punish the words of FakeFriend.",
     Value = false,
     Callback = function(state)
         PunishFakeFriendAtivo = state
@@ -2822,7 +2841,6 @@ end
 RootFileSpace = Window:Tab({
    Title = "#",
    Icon = "cpu",
-   Locked = true,
 })
 
 RootFileSpace:Button({
