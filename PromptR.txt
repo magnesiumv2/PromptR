@@ -2482,10 +2482,10 @@ local NAOPODE = {
     "quer ser minha namorada?",
     "quer ser meu dono?",
     "quer ser minha dona?",
-    "mor",
+    "oi mor",
     "vd",
-    "vida",
-    "amr",
+    "oi vida",
+    "oi amr",
     "tem dona?",
     "tem dono?",
     "oi amor",
@@ -2505,7 +2505,7 @@ local NAOPODE = {
     "gstz",
     "nm",
     "namo",
-    "nm",
+    "quer ficar comigo",
 }
 
 local PunishAtivo = false
@@ -2568,6 +2568,9 @@ local function iniciarPunishNoAlvo(targetPlayer)
                                 end)
                             end)
                         end
+             if humanoid and humanoid.Health > 0 then
+                   else
+                  break
                     end
                 end
             end
