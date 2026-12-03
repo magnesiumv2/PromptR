@@ -2568,9 +2568,6 @@ local function iniciarPunishNoAlvo(targetPlayer)
                                 end)
                             end)
                         end
-             if humanoid and humanoid.Health > 0 then
-                   else
-                  break
                     end
                 end
             end
