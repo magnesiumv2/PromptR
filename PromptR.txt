@@ -2920,7 +2920,7 @@ local Network = Window:Tab({
 
 Network:Button({
     Title = "Server's Network explode",
-    Desc = "#Hydra -T 'game:GetService('Players')/1Too1l",
+    Desc = "efeitos colaterais para ambos jogadores ("..User.DisplayName..", jogadores)",
     Callback = function()
         local player = game:GetService("Players").LocalPlayer
         if not player then return end
@@ -2937,8 +2937,8 @@ Network:Button({
 
         -- Notificação inicial de encerramento solicitada
         WindUI:Notify({ 
-            Title = "Congestion in: game:GetService('Players')", 
-            Content = "Mass Kick: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
+            Title = "blowing up the server network", 
+            Content = "a rede de jogadores vão ficar com lentidão. efeitos colaterais para os jogadores: rede lenta, queda de conexão, hardware oscilando (travamentos). efeitos colaterais para "..User.DisplayName..": pequeno travamento leve, itens irão congelar a tela se tentar pegá-los, uso maior de memória moderado. isso é uma negação de serviço", 
             Duration = 17 
         })
 
