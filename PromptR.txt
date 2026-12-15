@@ -12,7 +12,7 @@ local Window = WindUI:CreateWindow({
 })
 
 local MainTab = Window:Tab({
-    Title = "Commandos",
+    Title = "Cmds",
     Icon = "terminal"
 })
 
@@ -650,7 +650,7 @@ MainTab:Button({
 local LoopAtivo = false
 
 local StatusParagraph = MainTab:Paragraph({
-    Title = "Usuário expulso e em andamento",
+    Title = "Kicked Players",
     Desc = "Nenhum"
 })
 
@@ -1830,11 +1830,6 @@ local function aoFalarBring(message)
     end
 end
 
--- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
-if localPlayer and localPlayer:IsA("Player") then
-    localPlayer.Chatted:Connect(aoFalarBring)
-end
-
 local LoopAtivo = false
 
 local function ExecutarKick(nomeDigitado)
@@ -2786,7 +2781,6 @@ FastBoot:Button({
       WindUI:SetTheme("Crimson")
 
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = true
-RootFileSpace:Unlock()
 
       if not BruteMode then
          BruteMode = Instance.new("Sound")
@@ -2868,7 +2862,7 @@ RootFileSpace:Button({
         })
 
         task.spawn(function()
-            for m = 1, 3000 do
+            for m = 1, 900 do
                 task.spawn(function()
                     if toolRemote:IsA("RemoteFunction") then
                         toolRemote:InvokeServer("PickingTools", "FireHose")
@@ -2919,6 +2913,88 @@ RootFileSpace:Button({
         task.wait(0.5)
     end
 })
+
+local Network = Window:Tab({
+   Title = "#Network",
+})
+
+Network:Button({
+    Title = "Server's Network explode",
+    Desc = "#Hydra -T 'game:GetService('Players')/1Too1l",
+    Callback = function()
+        local player = game:GetService("Players").LocalPlayer
+        if not player then return end
+        local replicatedStorage = game:GetService("ReplicatedStorage")
+
+        local character = player.Character or player.CharacterAdded:Wait()
+        local rootpart = character:WaitForChild("HumanoidRootPart", 10)
+        if not rootpart then return end
+        local oldcf = rootpart.CFrame
+
+        local re = replicatedStorage:FindFirstChild("RE")
+        local toolRemote = re and re:FindFirstChild("1Too1l")
+        if not toolRemote then return end
+
+        -- Notificação inicial de encerramento solicitada
+        WindUI:Notify({ 
+            Title = "Congestion in: game:GetService('Players')", 
+            Content = "Mass Kick: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
+            Duration = 17 
+        })
+
+        task.spawn(function()
+            for m = 1, 900 do
+                task.spawn(function()
+                    if toolRemote:IsA("RemoteFunction") then
+                        toolRemote:InvokeServer("PickingTools", "FireHose")
+                    else
+                        toolRemote:FireServer("PickingTools", "FireHose")
+                    end
+                end)
+
+                local backpack = player:FindFirstChild("Backpack")
+                if backpack then
+                    local fireHose = backpack:FindFirstChild("FireHose")
+                    if fireHose and fireHose:FindFirstChild("ToolSound") then
+                        fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
+                    end
+                end
+                if m % 15 == 0 then task.wait(0.3) end
+            end
+        end)
+
+        task.wait(0.3)
+        player.CharacterRemoving:Wait()
+        local newCharacter = player.CharacterAdded:Wait()
+        local newRootPart = newCharacter:WaitForChild("HumanoidRootPart", 15)
+        local humanoid = newCharacter:WaitForChild("Humanoid", 15)
+
+        if newRootPart and humanoid then
+            task.wait(0.7)
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            newRootPart.CFrame = oldcf
+            newRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end
+
+        task.wait(0.5)
+
+        local backpack = player:WaitForChild("Backpack", 10)
+        if backpack then
+            local items = backpack:GetChildren()
+            local equipCount = 0
+            for i = 1, #items do
+                local item = items[i]
+                if item:IsA("Tool") and item.Name == "FireHose" then
+                    equipCount = equipCount + 1
+                    task.defer(function() item.Parent = newCharacter end)
+                    if equipCount % 8 == 0 then task.wait(0.02) end 
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+})
+
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
 return true
 ]]
