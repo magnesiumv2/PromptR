@@ -3002,10 +3002,10 @@ local spam = 200
 ServerNetwork:Dropdown({
    Title = "quantidade do spam",
    Desc = "Escolha a quantidade para spammar",
-   Values = {"100", "200", "500", "1000", "5000", "100000", "500000", 900000"}
+   Values = {"100", "200", "500", "1000", "5000", "100000", "500000", 900000"},
    Value = "200",
-   Callback = function(spam)
-Value = tonumber(spam)
+   Callback = function(spamquantity)
+spam = tonumber(spamquantity)
 end
 })
 
