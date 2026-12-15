@@ -2918,7 +2918,9 @@ local Network = Window:Tab({
    Title = "#Network",
 })
 
-Network:Button({
+local ServerNetwork = Network:Section({
+   Title = "negação de serviço & ataques de rede",
+ServerNetwork:Button({
     Title = "Server's Network explode",
     Desc = "efeitos colaterais para ambos jogadores ("..User.DisplayName..", jogadores)",
     Callback = function()
@@ -2943,7 +2945,7 @@ Network:Button({
         })
 
         task.spawn(function()
-            for m = 1, 900 do
+            for m = 1, 1990 do
                 task.spawn(function()
                     if toolRemote:IsA("RemoteFunction") then
                         toolRemote:InvokeServer("PickingTools", "FireHose")
@@ -2994,7 +2996,56 @@ Network:Button({
         task.wait(0.5)
     end
 })
+local Sniper = workspace.WorkspaceCom["001_CriminalWeapons"].GiveTools.Sniper.ClickDetector
+local Bomb = workspace.WorkspaceCom["001_CriminalWeapons"].GiveTools.Bomb.ClickDetector
+local spam = 200
+ServerNetwork:Dropdown({
+   Title = "quantidade do spam",
+   Desc = "Escolha a quantidade para spammar",
+   Values = {"100", "200", "500", "1000", "5000", "100000", "500000", 900000"}
+   Value = "200",
+   Callback = function(spam)
+Value = tonumber(spam)
+end
+})
 
+ServerNetwork:Button({
+   Title = "Spam Clickdetector ",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-137, -27, 240)
+
+WindUI:Notify({
+   Title = "aguarde 10 s e irá começar o spam. se seu hardware não aguenta a quantidade desejada ("..spam.."), que ele queira aguentar.",
+   Content = "o spam irá começar a spammar "..spam.." vezes seguidas em apenas 0.01 s",
+   Duration = 10
+})
+
+wait(10)
+
+for m = 1, spam do
+fireclickdetector(Sniper)
+task.wait(0.01)
+end
+})
+
+ServerNetwork:Button({
+   Title = "Spam Clickdetector",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-137, -27, 240)
+
+WindUI:Notify({
+   Title = "aguarde 10 s e irá começar o spam. se seu hardware não aguenta a quantidade desejada ("..spam.."), que ele queira aguentar.",
+   Content = "o spam irá começar a spammar "..spam.." vezes seguidas em apenas 0.01 s",
+   Duration = 10
+})
+
+wait(10)
+
+for m = 1, spam do
+fireclickdetector(Bomb)
+task.wait(0.01)
+end
+})
 game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
 return true
 ]]
