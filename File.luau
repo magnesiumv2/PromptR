@@ -74,7 +74,6 @@ end
 
 MainTab:Button({
     Title = ":ban",
-    Desc = "não deixa o infrator jogar neste servidor",
     Callback = function()
         if not AlvoSelecionado or AlvoSelecionado == "" then return end
         
@@ -160,7 +159,6 @@ MainTab:Button({
 
 MainTab:Button({
     Title = ":unban",
-    Desc = "permite o infrator jogar neste servidor",
     Callback = function()
         ListaBanidos = {}
         AtualizarTextoBanidos()
@@ -169,7 +167,6 @@ MainTab:Button({
 
 MainTab:Button({
     Title = ":punish",
-    Desc = "Teleporta os cones para o alvo; se ele sentar, a cadeira vai para o limbo",
     Callback = function()
         if AlvoSelecionado ~= "" then
             local Players = game:GetService("Players")
@@ -187,11 +184,7 @@ MainTab:Button({
                 local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
                 
                 if trafficCones then
-                    WindUI:Notify({
-                        Title = "Acionado: :punish", 
-                        Content = "Teleportando props. Se o alvo " .. targetPlayer.Name .. " sentar, a cadeira irá para o limbo.", 
-                        Duration = 3
-                    })
+                   warn(" ")
 
                     if _G.PunishAtivo then 
                         _G.PunishAtivo = false 
@@ -254,23 +247,19 @@ MainTab:Button({
                         end
                         
                         if _G.PunishAtivo then
-                            WindUI:Notify({
-                                Title = ":punish status: Concluído", 
-                                Content = "o alvo morreu ou saiu; alvo.RightLeg Não existe", 
-                                Duration = 5
-                            })
+                            warn(" ")
                             _G.PunishAtivo = false
                         end
                     end)
                 else
-                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                    warn(" ")
                 end
             else
-                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+                warn(" ")
             end
         else
-            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
-        end
+warn(" ")
+end
     end
 })
 
