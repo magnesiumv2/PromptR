@@ -12,9 +12,7 @@ local User = game:GetService("Players").LocalPlayer
 local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/magnesiumv2/PromptR/refs/heads/main/main.lua.txt"))()
 
 local Window = WindUI:CreateWindow({
-    Title = "PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]",
-    Author = "TEEA - (Táticas Especiais e Estratégias Avançadas). Developed by PersistanceExploiter (Magnesium)",
-    Icon = "terminal",
+    Title = "Brookhaven RP (Remote Mod):(User$"..User.DisplayName..")-[!]",
     Size = UDim2.fromOffset(550, 380),
     Theme = "Dark"
 })
