@@ -1,0 +1,3051 @@
+_G.LModdersPanel = [[
+local User = game:GetService("Players").LocalPlayer
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/magnesiumv2/PromptR/refs/heads/main/main.lua.txt"))()
+
+-- 2. Cria a Janela Principal (Padrão VoidWare)
+local Window = WindUI:CreateWindow({
+    Title = "PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]",
+    Author = "TEEA - (Táticas Especiais e Estratégias Avançadas). Developed by PersistanceExploiter (Magnesium)",
+    Icon = "terminal",
+    Size = UDim2.fromOffset(550, 380),
+    Theme = "Dark"
+})
+
+local MainTab = Window:Tab({
+    Title = "Cmds",
+    Icon = "terminal"
+})
+
+-- ============================================================
+-- 1. SELEÇÃO DE ALVO (TextBox Corrigida e Otimizada da WindUI)
+-- ============================================================
+local InputAlvos = MainTab:Input({
+    Title = "PromptR's target",
+    Desc = "alvo do painel",
+    Callback = function(OpcaoSelecionada)
+        if OpcaoSelecionada == "" then 
+            AlvoSelecionado = ""
+            return 
+        end
+        
+        local argumento = string.lower(OpcaoSelecionada)
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+
+        local jogadorEncontrado = nil
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer then
+                -- Usando string.find para localizar o alvo por qualquer parte do Nome ou DisplayName
+                if string.find(string.lower(p.Name), argumento) or string.find(string.lower(p.DisplayName), argumento) then
+                    jogadorEncontrado = p.Name
+                    break
+                end
+            end
+        end
+
+        if jogadorEncontrado then
+            AlvoSelecionado = jogadorEncontrado
+        else
+            AlvoSelecionado = OpcaoSelecionada -- Mantém o texto bruto para o caso de strings globais ou carregamentos tardios
+        end
+    end
+})
+
+local ListaBanidos = {}
+
+local BanParagraph = MainTab:Paragraph({
+    Title = "Usuários banidos e em andamento",
+    Desc = "Nenhum"
+})
+
+local function AtualizarTextoBanidos()
+    local nomes = {}
+    for _, nome in pairs(ListaBanidos) do
+        table.insert(nomes, nome)
+    end
+    if #nomes > 0 then
+        BanParagraph:SetDesc(" " .. table.concat(nomes, ", ") .. " ")
+    else
+        BanParagraph:SetDesc("Nenhum")
+    end
+end
+
+MainTab:Button({
+    Title = ":ban",
+    Desc = "não deixa o infrator jogar neste servidor",
+    Callback = function()
+        if not AlvoSelecionado or AlvoSelecionado == "" then return end
+        
+        local Players = game:GetService("Players")
+        local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+        local target = nil
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) == 1 then
+                target = player
+                break
+            end
+        end
+        
+        if target then
+            local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+            if not trafficCones then return end
+            
+            local targetUserId = target.UserId
+            if ListaBanidos[targetUserId] then return end
+            
+            ListaBanidos[targetUserId] = target.Name
+            AtualizarTextoBanidos()
+            
+            task.spawn(function()
+                while ListaBanidos[targetUserId] do
+                    local currentTarget = Players:GetPlayerByUserId(targetUserId)
+                    if currentTarget and currentTarget.Character and currentTarget.Character:FindFirstChild("HumanoidRootPart") then
+                        local character = currentTarget.Character
+                        local targetHRP = character.HumanoidRootPart
+                        local humanoid = character:FindFirstChildOfClass("Humanoid")
+                        
+                        if humanoid and humanoid.Health > 0 then
+                            local velocidade = targetHRP.AssemblyLinearVelocity
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            
+                            if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                                destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                local baseCFrame = targetHRP.CFrame
+                                local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    baseCFrame = pernaDireita.CFrame
+                                end
+                                
+                                if velocidade.Magnitude > 1 then
+                                    destinoPunishCFrame = baseCFrame + (velocidade * 0.15)
+                                else
+                                    destinoPunishCFrame = baseCFrame
+                                end
+                            end
+                            
+                            local props = trafficCones:GetChildren()
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not ListaBanidos[targetUserId] then break end
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":unban",
+    Desc = "permite o infrator jogar neste servidor",
+    Callback = function()
+        ListaBanidos = {}
+        AtualizarTextoBanidos()
+    end
+})
+
+MainTab:Button({
+    Title = ":cmds",
+    Desc = "Abre a interface visual contendo a lista de comandos do painel",
+    Callback = function()
+        local CoreGui = game:GetService("CoreGui")
+        
+        -- Evita criar telas duplicadas se já estiver aberta
+        if CoreGui:FindFirstChild("Comandos_ListGUI") then 
+            CoreGui["Comandos_ListGUI"]:Destroy() 
+        end
+
+        -- Criação da ScreenGui principal presa à CoreGui (protegida contra reset)
+        local screenGui = Instance.new("ScreenGui")
+        screenGui.Name = "Comandos_ListGUI"
+        screenGui.ResetOnSpawn = false
+        screenGui.Parent = CoreGui
+
+        -- Frame Principal da Janela
+        local mainFrame = Instance.new("Frame")
+        mainFrame.Name = "MainFrame"
+        mainFrame.Size = UDim2.new(0, 360, 0, 280)
+        mainFrame.Position = UDim2.new(0.5, -180, 0.5, -140) -- Centralizado na tela
+        mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+        mainFrame.BorderSizePixel = 0
+        mainFrame.Active = true
+        mainFrame.Draggable = true -- Permite arrastar a janela livremente
+        mainFrame.Parent = screenGui
+
+        -- Cantos arredondados para o Frame Principal
+        local frameCorner = Instance.new("UICorner")
+        frameCorner.CornerRadius = UDim.new(0, 8)
+        frameCorner.Parent = mainFrame
+
+        -- Título da Janela
+        local titleLabel = Instance.new("TextLabel")
+        titleLabel.Name = "Title"
+        titleLabel.Size = UDim2.new(1, -40, 0, 35)
+        titleLabel.Position = UDim2.new(0, 15, 0, 0)
+        titleLabel.BackgroundTransparency = 1
+        titleLabel.Text = "📜 Lista de Comandos Disponíveis"
+        titleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+        titleLabel.TextSize = 14
+        titleLabel.Font = Enum.Font.SourceSansBold
+        titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+        titleLabel.Parent = mainFrame
+
+        -- Botão Fechar (✕)
+        local closeButton = Instance.new("TextButton")
+        closeButton.Name = "CloseButton"
+        closeButton.Size = UDim2.new(0, 30, 0, 30)
+        closeButton.Position = UDim2.new(1, -35, 0, 2)
+        closeButton.BackgroundTransparency = 1
+        closeButton.Text = "✕"
+        closeButton.TextColor3 = Color3.fromRGB(180, 180, 190)
+        closeButton.TextSize = 16
+        closeButton.Font = Enum.Font.SourceSansBold
+        closeButton.Parent = mainFrame
+
+        closeButton.MouseButton1Click:Connect(function()
+            screenGui:Destroy()
+        end)
+
+        -- Container com barra de rolagem (ScrollingFrame)
+        local scrollingFrame = Instance.new("ScrollingFrame")
+        scrollingFrame.Name = "CommandsContainer"
+        scrollingFrame.Size = UDim2.new(1, -20, 1, -50)
+        scrollingFrame.Position = UDim2.new(0, 10, 0, 40)
+        scrollingFrame.BackgroundTransparency = 1
+        scrollingFrame.BorderSizePixel = 0
+        scrollingFrame.ScrollBarThickness = 4
+        scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(100, 100, 110)
+        scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0) -- Ajustado dinamicamente
+        scrollingFrame.Parent = mainFrame
+
+        -- Alinhamento vertical automático dos itens da lista
+        local uiListLayout = Instance.new("UIListLayout")
+        uiListLayout.Padding = UDim.new(0, 5)
+        uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        uiListLayout.Parent = scrollingFrame
+
+        -- Atualiza o tamanho da rolagem automaticamente conforme a lista cresce
+        uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 10)
+        end)
+
+        -- Implementação da sua lista exata corrigida sintaticamente
+        local listaCmds = {
+            {Comando = ":punish [alvo]", Desc = "Teleporta os cones para a perna. Se sentar, vai pro limbo."},
+            {Comando = ":kill [alvo]", Desc = "Gruda os cones na perna e limpa props ao matar no limbo."},
+            {Comando = ":jail [alvo]", Desc = "Prende o jogador no cofre do banco ao sentar e limpa props."},
+            {Comando = ":cmds", Desc = "Abre esta interface visual contendo a lista de comandos."},
+            {Comando = ":bring [alvo]", Desc = "traz o jogador até você, depois limpa os Props."},
+            {Comando = ":jump [alvo]", Desc = "pega os Props trampolim e teleporta na perna e limpa os itens."},
+            {Comando = ":shutdown", Desc = "Desliga o servidor ou Desconecta os jogadores com uma mensagem específica"},
+        }
+
+        -- Cria as linhas visuais dinamicamente na tela
+        for i, cmdInfo in ipairs(listaCmds) do
+            local itemFrame = Instance.new("Frame")
+            itemFrame.Name = "Cmd_" .. i
+            itemFrame.Size = UDim2.new(1, -5, 0, 42)
+            itemFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+            itemFrame.BorderSizePixel = 0
+            itemFrame.Parent = scrollingFrame
+
+            local itemCorner = Instance.new("UICorner")
+            itemCorner.CornerRadius = UDim.new(0, 5)
+            itemCorner.Parent = itemFrame
+
+            -- Texto do Comando (Cor Azulada de Destaque)
+            local cmdText = Instance.new("TextLabel")
+            cmdText.Size = UDim2.new(1, -10, 0, 20)
+            cmdText.Position = UDim2.new(0, 8, 0, 2)
+            cmdText.BackgroundTransparency = 1
+            cmdText.Text = cmdInfo.Comando
+            cmdText.TextColor3 = Color3.fromRGB(85, 170, 255)
+            cmdText.TextSize = 13
+            cmdText.Font = Enum.Font.SourceSansBold
+            cmdText.TextXAlignment = Enum.TextXAlignment.Left
+            cmdText.Parent = itemFrame
+
+            -- Texto da Descrição (Cor Cinza de Suporte)
+            local descText = Instance.new("TextLabel")
+            descText.Size = UDim2.new(1, -10, 0, 18)
+            descText.Position = UDim2.new(0, 8, 0, 20)
+            descText.BackgroundTransparency = 1
+            descText.Text = cmdInfo.Desc
+            descText.TextColor3 = Color3.fromRGB(170, 170, 180)
+            descText.TextSize = 12
+            descText.Font = Enum.Font.SourceSans
+            descText.TextXAlignment = Enum.TextXAlignment.Left
+            descText.Parent = itemFrame
+        end
+
+        -- Notificação visual da WindUI confirmando a geração da lista
+        WindUI:Notify({
+            Title = "📜 Menu Aberto", 
+            Content = "Lista de comandos gerada com sucesso.", 
+            Duration = 2
+        })
+    end
+})
+
+-- ============================================================
+-- 4. BOTÃO: ;punish
+-- ============================================================
+MainTab:Button({
+    Title = ":punish",
+    Desc = "Teleporta os cones para o alvo; se ele sentar, a cadeira vai para o limbo",
+    Callback = function()
+        if AlvoSelecionado ~= "" then
+            local Players = game:GetService("Players")
+            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+            
+            local targetPlayer = nil
+            for _, player in pairs(Players:GetPlayers()) do
+                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
+                    targetPlayer = player
+                    break
+                end
+            end
+            
+            if targetPlayer then
+                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+                
+                if trafficCones then
+                    WindUI:Notify({
+                        Title = "Acionado: :punish", 
+                        Content = "Teleportando props. Se o alvo " .. targetPlayer.Name .. " sentar, a cadeira irá para o limbo.", 
+                        Duration = 3
+                    })
+
+                    if _G.PunishAtivo then 
+                        _G.PunishAtivo = false 
+                        task.wait(0.1) 
+                    end
+                    _G.PunishAtivo = true
+
+                    task.spawn(function()
+                        while _G.PunishAtivo and targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                            local character = targetPlayer.Character
+                            local targetHRP = character.HumanoidRootPart
+                            local humanoid = character:FindFirstChildOfClass("Humanoid")
+                            
+                            if humanoid and humanoid.Health <= 0 then
+                                break
+                            end
+                            
+                            -- Padrão caso o alvo não tenha perna (R6/R15 Fallback)
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            
+                            if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                                destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                                
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                -- Se NÃO estiver sentado, puxa a perna direita (Compatível com R6 e R15)
+                                local pernaDireita = character:FindFirstChild("RightLeg") 
+                                    or character:FindFirstChild("RightLowerLeg") 
+                                    or character:FindFirstChild("Right Leg")
+                                
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            
+                            local props = trafficCones:GetChildren()
+                            
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not _G.PunishAtivo or not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                                    
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                            task.wait(0.1) 
+                        end
+                        
+                        if _G.PunishAtivo then
+                            WindUI:Notify({
+                                Title = ":punish status: Concluído", 
+                                Content = "o alvo morreu ou saiu; alvo.RightLeg Não existe", 
+                                Duration = 5
+                            })
+                            _G.PunishAtivo = false
+                        end
+                    end)
+                else
+                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                end
+            else
+                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+            end
+        else
+            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
+        end
+    end
+})
+
+local AlvosPersistentes = {}
+
+-- Botão 1: Acionar
+MainTab:Button({
+    Title = ":completepunish",
+    Desc = "pune o infrator sem parar com automação",
+    Callback = function()
+        if not AlvoSelecionado or AlvoSelecionado == "" then return end
+        
+        local Players = game:GetService("Players")
+        local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+        local targetPlayer = nil
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) == 1 then
+                targetPlayer = player
+                break
+            end
+        end
+        
+        if targetPlayer then
+            local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+            if not trafficCones then return end
+            if AlvosPersistentes[targetPlayer.UserId] then return end
+            
+            AlvosPersistentes[targetPlayer.UserId] = true
+            
+            task.spawn(function()
+                while targetPlayer and targetPlayer.Parent == Players and AlvosPersistentes[targetPlayer.UserId] do
+                    local character = targetPlayer.Character
+                    if character and character:FindFirstChild("HumanoidRootPart") then
+                        local targetHRP = character.HumanoidRootPart
+                        local humanoid = character:FindFirstChildOfClass("Humanoid")
+                        if humanoid and humanoid.Health > 0 then
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                                destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            local props = trafficCones:GetChildren()
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not AlvosPersistentes[targetPlayer.UserId] then break end
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    task.wait(0.1) 
+                end
+            end)
+        end
+    end
+})
+
+-- Botão 2: Desacionar
+MainTab:Button({
+    Title = ":uncompletepunish",
+    Desc = "para a automação",
+    Callback = function()
+        if not AlvoSelecionado or AlvoSelecionado == "" then 
+            table.clear(AlvosPersistentes)
+            return 
+        end
+        
+        for _, player in pairs(game:GetService("Players"):GetPlayers()) do
+            if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) == 1 then
+                if AlvosPersistentes[player.UserId] then
+                    AlvosPersistentes[player.UserId] = nil
+                    break
+                end
+            end
+        end
+    end
+})
+
+-- ============================================================
+-- 5. BOTÃO: ;kill (Versão Corrigida para Item Equipado)
+-- ============================================================
+MainTab:Button({
+    Title = ":kill",
+    Desc = "Derruba o alvo no limbo ao sentar e limpa usando o PropMaker automaticamente",
+    Callback = function()
+        if AlvoSelecionado ~= "" then
+            local Players = game:GetService("Players")
+            local LocalPlayer = Players.LocalPlayer
+            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+            
+            local targetPlayer = nil
+            for _, player in pairs(Players:GetPlayers()) do
+                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
+                    targetPlayer = player
+                    break
+                end
+            end
+            
+            if targetPlayer then
+                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+                
+                if trafficCones then
+                    WindUI:Notify({
+                        Title = "Acionado: :kill", 
+                        Content = "Teleportando props para " .. targetPlayer.Name .. ". Monitorando assentos...", 
+                        Duration = 3
+                    })
+
+                    if _G.KillAtivo then 
+                        _G.KillAtivo = false 
+                        task.wait(0.1) 
+                    end
+                    _G.KillAtivo = true
+
+                    task.spawn(function()
+                        local finalizado = false
+
+                        while _G.KillAtivo and targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                            if finalizado then break end
+
+                            local character = targetPlayer.Character
+                            local targetHRP = character.HumanoidRootPart
+                            local humanoid = character:FindFirstChildOfClass("Humanoid")
+                            
+                            if humanoid and humanoid.Health <= 0 then
+                                break
+                            end
+                            
+                            -- Fallback padrão
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            local alvoSentou = false
+                            
+                            if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                                destinoPunishCFrame = CFrame.new(1, -501, -1)
+                                alvoSentou = true
+                                
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                -- Se NÃO estiver sentado, segue a perna direita (R6 / R15)
+                                local pernaDireita = character:FindFirstChild("RightLeg") 
+                                    or character:FindFirstChild("RightLowerLeg") 
+                                    or character:FindFirstChild("Right Leg")
+                                
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            
+                            local nomeDoSeuProp = "Prop" .. LocalPlayer.Name
+                            local props = {trafficCones:FindFirstChild(nomeDoSeuProp)}
+                            
+                            if #props > 0 and props then
+                                for _, prop in pairs(props) do
+                                    if not _G.KillAtivo or not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                                    
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                            
+                            if alvoSentou then
+                                finalizado = true
+                                task.wait(0.1) 
+                                
+                                -- Localiza a ferramenta dinamicamente no personagem ou na mochila em uma única linha
+                                pcall(function()
+                                    local pastaPropMaker = (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("PropMaker")) or LocalPlayer:WaitForChild("Backpack"):WaitForChild("PropMaker")
+                                    pastaPropMaker:WaitForChild("Tool_PropMake"):FireServer(workspace:WaitForChild("WorkspaceCom"):WaitForChild("001_TrafficCones"):WaitForChild(nomeDoSeuProp):WaitForChild("Touch"), vector.create(-93.44210815429688, 49.86747741699219, 33.19981002807617))
+                                end)
+                                break
+                            end
+                            
+                            task.wait(0.1) 
+                        end
+                        
+                        if _G.KillAtivo then
+                            WindUI:Notify({
+                                Title = ":kill status: Completo", 
+                                Content = "o alvo morreu ou saiu; alvo.RightLeg Não existe", 
+                                Duration = 5
+                            })
+                            _G.KillAtivo = false
+                        end
+                    end)
+                else
+                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                end
+            else
+                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+            end
+        else
+            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
+        end
+    end
+})
+
+-- ============================================================
+-- RECURSO: :kick (Dispara o Erro 277 assim que o alvo sentar)
+-- ============================================================
+local LoopAtivo = false
+
+local StatusParagraph = MainTab:Paragraph({
+    Title = "Kicked Players",
+    Desc = "Nenhum"
+})
+
+MainTab:Button({
+    Title = ":kick",
+    Desc = ":kick (v1): completepunish sem parada",
+    Callback = function()
+        if not AlvoSelecionado or AlvoSelecionado == "" then return end
+        if LoopAtivo then return end
+        
+        local Players = game:GetService("Players")
+        local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+        local kickedplayer = nil
+        
+        for _, player in pairs(Players:GetPlayers()) do
+            if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) == 1 then
+                kickedplayer = player
+                break
+            end
+        end
+        
+        if kickedplayer then
+            local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+            if not trafficCones then return end
+            
+            LoopAtivo = true
+            StatusParagraph:SetDesc(" " .. kickedplayer.Name .. " ")
+            
+            task.spawn(function()
+                while LoopAtivo and kickedplayer and kickedplayer.Parent == Players do
+                    local character = kickedplayer.Character
+                    if character and character:FindFirstChild("HumanoidRootPart") then
+                        local targetHRP = character.HumanoidRootPart
+                        local humanoid = character:FindFirstChildOfClass("Humanoid")
+                        if humanoid and humanoid.Health > 0 then
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                                destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            local props = trafficCones:GetChildren()
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not LoopAtivo then break end
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    task.wait(0.1) 
+                end
+                
+                LoopAtivo = false
+                StatusParagraph:SetDesc("Nenhum")
+            end)
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":bootesvoid",
+    Desc = "envia o jogador para o vazio de bootes",
+    Callback = function()
+        if not AlvoSelecionado or AlvoSelecionado == "" then return end
+
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+        local argumento = string.lower(AlvoSelecionado)
+        local targetPlayer = nil
+
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer then
+                if string.find(string.lower(p.Name), argumento, 1, true) or string.find(string.lower(p.DisplayName), argumento, 1, true) then
+                    targetPlayer = p
+                    break
+                end
+            end
+        end
+
+        if not targetPlayer or not targetPlayer.Character then return end
+        local targetHRP = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not targetHRP then return end
+
+        local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        if not trafficCones then return end
+
+        local humanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid.SeatPart and humanoid.SeatPart:IsA("BasePart") then
+            pcall(function()
+                humanoid.SeatPart.Anchored = false
+            end)
+        end
+
+        local ajusteVelocidade = 0.2
+        local deslocamento = targetHRP.AssemblyLinearVelocity * ajusteVelocidade
+        local posicaoPrevista = targetHRP.Position + deslocamento
+        local cframePrevisto = CFrame.new(posicaoPrevista) * targetHRP.CFrame.Rotation
+
+        local voidCFrame = CFrame.new(0, -99999999999999999999, 0)
+        local props = trafficCones:GetChildren()
+
+        for _, prop in ipairs(props) do
+            local remote = prop:FindFirstChild("SetCurrentCFrame")
+            if remote and remote:IsA("RemoteFunction") then
+                task.spawn(function()
+                    pcall(function()
+                        remote:InvokeServer(cframePrevisto)
+                    end)
+                end)
+            end
+        end
+
+        task.wait(0.25)
+
+        for _, prop in ipairs(props) do
+            local remote = prop:FindFirstChild("SetCurrentCFrame")
+            if remote and remote:IsA("RemoteFunction") then
+                task.spawn(function()
+                    pcall(function()
+                        remote:InvokeServer(voidCFrame)
+                    end)
+                end)
+            end
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":bring",
+    Desc = "Teleporta os cones para a perna; se sentar, traz a cadeira até você, limpa os props e para",
+    Callback = function()
+        if AlvoSelecionado ~= "" then
+            local Players = game:GetService("Players")
+            local localPlayer = Players.LocalPlayer
+            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+            local ReplicatedStorage = game:GetService("ReplicatedStorage")
+            
+            local targetPlayer = nil
+            for _, player in pairs(Players:GetPlayers()) do
+                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
+                    targetPlayer = player
+                    break
+                end
+            end
+            
+            if targetPlayer then
+                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+                
+                if trafficCones then
+                    WindUI:Notify({
+                        Title = "Acionado: :bring", 
+                        Content = "Monitorando perna de " .. targetPlayer.Name .. ". O bring ocorrerá quando ele sentar.", 
+                        Duration = 3
+                    })
+
+                    task.spawn(function()
+                        local finalizado = false
+
+                        -- Loop focado no alvo até ele sentar
+                        while targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                            if finalizado then break end
+
+                            local character = targetPlayer.Character
+                            local targetHRP = character.HumanoidRootPart
+                            local humanoid = character:FindFirstChildOfClass("Humanoid")
+                            
+                            if humanoid and humanoid.Health <= 0 then
+                                break
+                            end
+                            
+                            -- Fallback padrão caso a perna suma temporariamente
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            local alvoSentou = false
+                            
+                            -- SE O ALVO SENTAR: Teleporta a cadeira para a sua posição (LocalPlayer)
+                            if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                                if localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                                    -- Posiciona um pouco à frente do seu personagem para não bugar dentro de você
+                                    destinoPunishCFrame = localPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3)
+                                end
+                                alvoSentou = true
+                                
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                -- Se NÃO estiver sentado, segue estritamente a perna direita (R6 / R15)
+                                local pernaDireita = character:FindFirstChild("RightLeg") 
+                                    or character:FindFirstChild("RightLowerLeg") 
+                                    or character:FindFirstChild("Right Leg")
+                                
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            
+                            local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                            
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                                    
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                            
+                            -- Se ele sentou nesta repetição, finaliza o loop e limpa os props
+                            if alvoSentou then
+                                finalizado = true
+                                task.wait(0.1) -- Delay sutil para garantir que a cadeira chegue até você antes de sumir com os cones
+                                
+                                pcall(function()
+                                    local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                                    local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                                    if clearEvent then
+                                        clearEvent:FireServer("ClearAllProps")
+                                    end
+                                end)
+                                break 
+                            end
+                            
+                            task.wait(0.1)
+                        end
+                        
+                        WindUI:Notify({
+                            Title = ":bring status: Completo", 
+                            Content = "o Alvo foi trazido ou morto; alvo.Sit é verdadeiro", 
+                            Duration = 5
+                        })
+                    end)
+                else
+                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                end
+            else
+                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+            end
+        else
+            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":console",
+    Desc = "Abre instantaneamente o Console do Desenvolvedor oficial do Roblox (F9)",
+    Callback = function()
+        local StarterGui = game:GetService("StarterGui")
+        
+        -- O pcall previne erros caso a interface do CoreGui ainda esteja carregando no servidor
+        local sucesso, erro = pcall(function()
+            StarterGui:SetCore("DevConsoleVisible", true)
+        end)
+        
+        if sucesso then
+            WindUI:Notify({
+                Title = "🖥️ Console Ativado", 
+                Content = "Console do Desenvolvedor aberto com sucesso.", 
+                Duration = 2
+            })
+        else
+            warn("Falha ao abrir o Console nativo: " .. tostring(erro))
+            WindUI:Notify({
+                Title = "⚠️ Erro", 
+                Content = "Não foi possível abrir o console automaticamente.", 
+                Duration = 3
+            })
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":jail",
+    Desc = "Teleporta os cones para a perna do alvo; se ele sentar, vai para o cofre do banco",
+    Callback = function()
+        if AlvoSelecionado ~= "" then
+            local Players = game:GetService("Players")
+            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+            local ReplicatedStorage = game:GetService("ReplicatedStorage")
+            
+            local targetPlayer = nil
+            for _, player in pairs(Players:GetPlayers()) do
+                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
+                    targetPlayer = player
+                    break
+                end
+            end
+            
+            if targetPlayer then
+                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+                
+                if trafficCones then
+                    WindUI:Notify({
+                        Title = "🔨 Punição Iniciada", 
+                        Content = "Teleportando props para " .. targetPlayer.Name .. ". Monitorando assentos...", 
+                        Duration = 3
+                    })
+
+                    task.spawn(function()
+                        local finalizado = false
+
+                        -- Loop roda de forma isolada enquanto o jogador existir e for válido
+                        while targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                            if finalizado then break end
+
+                            local character = targetPlayer.Character
+                            local targetHRP = character.HumanoidRootPart
+                            local humanoid = character:FindFirstChildOfClass("Humanoid")
+                            
+                            if humanoid and humanoid.Health <= 0 then
+                                break
+                            end
+                            
+                            -- Fallback padrão caso a perna não seja localizada
+                            local destinoPunishCFrame = targetHRP.CFrame
+                            local alvoSentou = false
+                            
+                            if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                                destinoPunishCFrame = CFrame.new(-153, -55, 234)
+                                alvoSentou = true
+                                
+                                local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                                if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                    pcall(function()
+                                        if cadeiraFisica.Anchored then
+                                            cadeiraFisica.Anchored = false
+                                        end
+                                    end)
+                                end
+                            else
+                                -- Se NÃO estiver sentado, segue a perna direita (Compatível com R6 e R15)
+                                local pernaDireita = character:FindFirstChild("RightLeg") 
+                                    or character:FindFirstChild("RightLowerLeg") 
+                                    or character:FindFirstChild("Right Leg")
+                                
+                                if pernaDireita and pernaDireita:IsA("BasePart") then
+                                    destinoPunishCFrame = pernaDireita.CFrame
+                                end
+                            end
+                            
+                            local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                            
+                            if #props > 0 then
+                                for _, prop in pairs(props) do
+                                    if not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                                    
+                                    local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                    if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                        task.spawn(function()
+                                            pcall(function()
+                                                setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                            end)
+                                        end)
+                                    end
+                                end
+                            end
+                            
+                            if alvoSentou then
+                                finalizado = true
+                                task.wait(0.1) 
+                                
+                                pcall(function()
+                                    local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                                    local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                                    if clearEvent then
+                                        clearEvent:FireServer("ClearAllProps")
+                                    end
+                                end)
+                                break 
+                            end
+                            
+                            task.wait(0.1)
+                        end
+                        
+                        WindUI:Notify({
+                            Title = "✅ Punição Concluída", 
+                            Content = "O alvo foi enviado para a prisão com sucesso.", 
+                            Duration = 5
+                        })
+                    end)
+                else
+                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                end
+            else
+                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+            end
+        else
+            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo válido antes de usar.", Duration = 3})
+        end
+    end
+})
+
+MainTab:Button({
+    Title = ":jump",
+    Desc = "Teleporta o trampolim/prop para a perna do alvo e o apaga em seguida para forçar o pulo",
+    Callback = function()
+        if AlvoSelecionado ~= "" then
+            local Players = game:GetService("Players")
+            local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+            local ReplicatedStorage = game:GetService("ReplicatedStorage")
+            
+            local targetPlayer = nil
+            for _, player in pairs(Players:GetPlayers()) do
+                if string.find(string.lower(player.Name), string.lower(AlvoSelecionado)) or string.find(string.lower(player.DisplayName), string.lower(AlvoSelecionado)) then
+                    targetPlayer = player
+                    break
+                end
+            end
+            
+            if targetPlayer then
+                local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+                
+                if trafficCones then
+                    if targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                        local character = targetPlayer.Character
+                        local humanoid = character:FindFirstChildOfClass("Humanoid")
+                        
+                        if humanoid and humanoid.Health <= 0 then
+                            WindUI:Notify({Title = "⚠️ Erro", Content = "O alvo está morto.", Duration = 3})
+                            return
+                        end
+                        
+                        -- Fallback padrão caso a perna suma temporariamente
+                        local destinoCFrame = character.HumanoidRootPart.CFrame
+                        
+                        -- Segue estritamente a perna direita (R6 / R15)
+                        local pernaDireita = character:FindFirstChild("RightLeg") 
+                            or character:FindFirstChild("RightLowerLeg") 
+                            or character:FindFirstChild("Right Leg")
+                        
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoCFrame = pernaDireita.CFrame
+                        end
+                        
+                        local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                        
+                        if #props > 0 then
+                            -- PASSO 1: Teleporta os props (trampolim) para a perna direita do alvo
+                            for _, prop in pairs(props) do
+                                local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                    task.spawn(function()
+                                        pcall(function()
+                                            setCFrameRemote:InvokeServer(destinoCFrame)
+                                        end)
+                                    end)
+                                end
+                            end
+                            
+                            -- PASSO 2: Aguarda o tempo exato para o jogo registrar o contato físico/encaixe
+                            task.wait(0.05)
+                            
+                            -- PASSO 3: Apaga o Prop instantaneamente via RemoteEvent do servidor
+                            pcall(function()
+                                local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                                local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                                if clearEvent then
+                                    clearEvent:FireServer("ClearAllProps")
+                                end
+                            end)
+                            
+                            WindUI:Notify({
+                                Title = "🛡️ Moderação", 
+                                Content = "Comando ;jump executado em " .. targetPlayer.Name, 
+                                Duration = 2
+                            })
+                        end
+                    else
+                        WindUI:Notify({Title = "❌ Erro", Content = "Personagem do alvo não carregado.", Duration = 3})
+                    end
+                else
+                    WindUI:Notify({Title = "❌ Erro", Content = "Pasta 001_TrafficCones não encontrada.", Duration = 3})
+                end
+            else
+                WindUI:Notify({Title = "❌ Erro", Content = "Jogador não encontrado.", Duration = 3})
+            end
+        else
+            WindUI:Notify({Title = "⚠️ Aviso", Content = "Por favor, selecione um alvo primeiro.", Duration = 3})
+        end
+    end
+})
+
+-- ====================================================================
+-- SISTEMA DE COMANDOS VIA CHAT PARA ;PUNISH (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+
+local function executarPunishPorChat(nomeDigitado)
+    if nomeDigitado == "" then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    
+    -- Encontra o alvo baseado no início do Username ou DisplayName (== 1)
+    local targetPlayer = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            targetPlayer = player
+            break
+        end
+    end
+    
+    if targetPlayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        
+        if trafficCones then
+            -- Dispara a notificação visual na WindUI do LocalPlayer
+            pcall(function()
+                WindUI:Notify({
+                    Title = "🔨 Punição Iniciada (Chat)", 
+                    Content = "Teleportando props. Se o alvo " .. targetPlayer.Name .. " sentar, a cadeira irá para o limbo.", 
+                    Duration = 3
+                })
+            end)
+
+            if _G.PunishAtivo then 
+                _G.PunishAtivo = false 
+                task.wait(0.1) 
+            end
+            _G.PunishAtivo = true
+
+            task.spawn(function()
+                while _G.PunishAtivo and targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                    local character = targetPlayer.Character
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    
+                    if humanoid and humanoid.Health <= 0 then
+                        break
+                    end
+                    
+                    -- Padrão caso o alvo não tenha perna (Fallback)
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    
+                    if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                        destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                        
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        -- Segue estritamente a perna direita (Suporta R6 e R15)
+                        local pernaDireita = character:FindFirstChild("RightLeg") 
+                            or character:FindFirstChild("RightLowerLeg") 
+                            or character:FindFirstChild("Right Leg")
+                        
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+                    
+                    local props = trafficCones:GetChildren()
+                    
+                    if #props > 0 then
+                        for _, prop in pairs(props) do
+                            if not _G.PunishAtivo or not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                            
+                            local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                            if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                task.spawn(function()
+                                    pcall(function()
+                                        setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                    end)
+                                end)
+                            end
+                        end
+                    end
+                    task.wait(0.1) 
+                end
+                
+                if _G.PunishAtivo then
+                    pcall(function()
+                        WindUI:Notify({
+                            Title = "✅ Punição Concluída (Chat)", 
+                            Content = "Punição encerrada com sucesso.", 
+                            Duration = 5
+                        })
+                    end)
+                    _G.PunishAtivo = false
+                end
+            end)
+        end
+    end
+end
+
+-- Escuta as mensagens enviadas no chat do jogo
+local function aoFalar(message)
+    local msgLower = string.lower(message)
+    
+    -- Verifica se a mensagem começa exatamente com ";punish "
+    if string.sub(msgLower, 1, 8) == ":punish " then
+        -- Extrai tudo o que foi digitado após o espaço (o nome do alvo)
+        local nomeDigitado = string.sub(message, 9)
+        executarPunishPorChat(nomeDigitado)
+    end
+end
+
+-- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
+if localPlayer and localPlayer:IsA("Player") then
+    localPlayer.Chatted:Connect(aoFalar)
+end
+
+-- ====================================================================
+-- SISTEMA DE COMANDOS VIA CHAT PARA ;KILL (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function executarKillPorChat(nomeDigitado)
+    if nomeDigitado == "" then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    
+    -- Encontra o alvo baseado no início do Username ou DisplayName (== 1)
+    local targetPlayer = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            targetPlayer = player
+            break
+        end
+    end
+    
+    if targetPlayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        
+        if trafficCones then
+            -- Dispara a notificação visual na WindUI do LocalPlayer
+            pcall(function()
+                WindUI:Notify({
+                    Title = "🔨 Punição Iniciada (Chat)", 
+                    Content = "Teleportando props para " .. targetPlayer.Name .. ". Monitorando assentos...", 
+                    Duration = 3
+                })
+            end)
+
+            if _G.KillAtivo then 
+                _G.KillAtivo = false 
+                task.wait(0.1) 
+            end
+            _G.KillAtivo = true
+
+            task.spawn(function()
+                local finalizado = false
+
+                while _G.KillAtivo and targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                    if finalizado then break end
+
+                    local character = targetPlayer.Character
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    
+                    if humanoid and humanoid.Health <= 0 then
+                        break
+                    end
+                    
+                    -- Fallback padrão caso o alvo não tenha perna
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    local alvoSentou = false
+                    
+                    if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                        destinoPunishCFrame = CFrame.new(1, -501, -1)
+                        alvoSentou = true
+                        
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        -- Segue estritamente a perna direita (Suporta R6 e R15)
+                        local pernaDireita = character:FindFirstChild("RightLeg") 
+                            or character:FindFirstChild("RightLowerLeg") 
+                            or character:FindFirstChild("Right Leg")
+                        
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+                    
+                    local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                    
+                    if #props > 0 then
+                        for _, prop in pairs(props) do
+                            if not _G.KillAtivo or not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                            
+                            local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                            if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                task.spawn(function()
+                                    pcall(function()
+                                        setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                    end)
+                                end)
+                            end
+                        end
+                    end
+                    
+                    if alvoSentou then
+                        finalizado = true
+                        task.wait(0.1) 
+                        
+                        pcall(function()
+                            local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                            local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                            if clearEvent then
+                                clearEvent:FireServer("ClearAllProps")
+                            end
+                        end)
+                        break
+                    end
+                    
+                    task.wait(0.1) 
+                end
+                
+                if _G.KillAtivo then
+                    pcall(function()
+                        WindUI:Notify({
+                            Title = "✅ Punição Concluída (Chat)", 
+                            Content = "Alvo eliminado e props limpos.", 
+                            Duration = 5
+                        })
+                    end)
+                    _G.KillAtivo = false
+                end
+            end)
+        end
+    end
+end
+
+-- Escuta as mensagens enviadas no chat do jogo
+local function aoFalar(message)
+    local msgLower = string.lower(message)
+    
+    -- Verifica se a mensagem começa exatamente com ";kill "
+    if string.sub(msgLower, 1, 6) == ":kill " then
+        -- Extrai tudo o que foi digitado após o espaço (o nome do alvo)
+        local nomeDigitado = string.sub(message, 7)
+        executarKillPorChat(nomeDigitado)
+    end
+end
+
+-- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
+if localPlayer and localPlayer:IsA("Player") then
+    localPlayer.Chatted:Connect(aoFalar)
+end
+
+game.Players.LocalPlayer.Chatted:Connect(function(mensagem)
+    if string.lower(mensagem) == ":console" then
+        pcall(function()
+            game.StarterGui:SetCore("DevConsoleVisible", true)
+        end)
+        
+        WindUI:Notify({
+            Title = "🖥️ PromptR Admin", 
+            Content = "Console do Desenvolvedor ativado via chat.", 
+            Duration = 2
+        })
+    end
+end)
+
+-- ====================================================================
+-- SISTEMA DE COMANDOS VIA CHAT PARA ;JAIL (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function executarJailPorChat(nomeDigitado)
+    if nomeDigitado == "" then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    
+    -- Encontra o alvo baseado no início do Username ou DisplayName (== 1)
+    local targetPlayer = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            targetPlayer = player
+            break
+        end
+    end
+    
+    if targetPlayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        
+        if trafficCones then
+            -- Dispara a notificação visual na WindUI do LocalPlayer
+            pcall(function()
+                WindUI:Notify({
+                    Title = "🔨 Punição Iniciada (Chat)", 
+                    Content = "Teleportando props para " .. targetPlayer.Name .. ". Monitorando assentos...", 
+                    Duration = 3
+                })
+            end)
+
+            task.spawn(function()
+                local finalizado = false
+
+                -- Loop roda de forma isolada enquanto o jogador existir e for válido
+                while targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                    if finalizado then break end
+
+                    local character = targetPlayer.Character
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    
+                    if humanoid and humanoid.Health <= 0 then
+                        break
+                    end
+                    
+                    -- Fallback padrão caso a perna não seja localizada
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    local alvoSentou = false
+                    
+                    if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                        destinoPunishCFrame = CFrame.new(-153, -55, 234)
+                        alvoSentou = true
+                        
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        -- Segue estritamente a perna direita (Suporta R6 e R15)
+                        local pernaDireita = character:FindFirstChild("RightLeg") 
+                            or character:FindFirstChild("RightLowerLeg") 
+                            or character:FindFirstChild("Right Leg")
+                        
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+                    
+                    local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                    
+                    if #props > 0 then
+                        for _, prop in pairs(props) do
+                            if not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                            
+                            local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                            if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                task.spawn(function()
+                                    pcall(function()
+                                        setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                    end)
+                                end)
+                            end
+                        end
+                    end
+                    
+                    if alvoSentou then
+                        finalizado = true
+                        task.wait(0.1) 
+                        
+                        pcall(function()
+                            local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                            local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                            if clearEvent then
+                                clearEvent:FireServer("ClearAllProps")
+                            end
+                        end)
+                        break 
+                    end
+                    
+                    task.wait(0.1)
+                end
+                
+                pcall(function()
+                    WindUI:Notify({
+                        Title = "✅ Punição Concluída (Chat)", 
+                        Content = "O alvo foi enviado para a prisão com sucesso.", 
+                        Duration = 5
+                    })
+                end)
+            end)
+        end
+    end
+end
+
+-- Escuta as mensagens enviadas no chat do jogo
+local function aoFalar(message)
+    local msgLower = string.lower(message)
+    
+    -- Verifica se a mensagem começa exatamente com ";jail "
+    if string.sub(msgLower, 1, 6) == ":jail " then
+        -- Extrai tudo o que foi digitado após o espaço (o nome do alvo)
+        local nomeDigitado = string.sub(message, 7)
+        executarJailPorChat(nomeDigitado)
+    end
+end
+
+-- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
+if localPlayer and localPlayer:IsA("Player") then
+    localPlayer.Chatted:Connect(aoFalar)
+end
+
+-- ====================================================================
+-- SISTEMA DE COMANDOS VIA CHAT PARA ;JUMP (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function executarJumpPorChat(nomeDigitado)
+    if nomeDigitado == "" then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    
+    -- Encontra o alvo baseado no início do Username ou DisplayName (== 1)
+    local targetPlayer = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            targetPlayer = player
+            break
+        end
+    end
+    
+    if targetPlayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        
+        if trafficCones then
+            if targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local character = targetPlayer.Character
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                
+                if humanoid and humanoid.Health <= 0 then
+                    return
+                end
+                
+                -- Fallback padrão caso a perna suma temporariamente
+                local destinoCFrame = character.HumanoidRootPart.CFrame
+                
+                -- Segue estritamente a perna direita (Suporta R6 e R15)
+                local pernaDireita = character:FindFirstChild("RightLeg") 
+                    or character:FindFirstChild("RightLowerLeg") 
+                    or character:FindFirstChild("Right Leg")
+                
+                if pernaDireita and pernaDireita:IsA("BasePart") then
+                    destinoCFrame = pernaDireita.CFrame
+                end
+                
+                local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                
+                if #props > 0 then
+                    -- PASSO 1: Teleporta os props (trampolim) para a perna direita do alvo
+                    for _, prop in pairs(props) do
+                        local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                        if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                            task.spawn(function()
+                                pcall(function()
+                                    setCFrameRemote:InvokeServer(destinoCFrame)
+                                end)
+                            end)
+                        end
+                    end
+                    
+                    -- PASSO 2: Aguarda o tempo exato (0.05s) para o motor do jogo registrar o encaixe
+                    task.wait(0.5)
+                    
+                    -- PASSO 3: Apaga o Prop via RemoteEvent do servidor para forçar o pulo mecânico
+                    pcall(function()
+                        local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                        local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                        if clearEvent then
+                            clearEvent:FireServer("ClearAllProps")
+                        end
+                    end)
+                    
+                    -- Notificação na tela do LocalPlayer
+                    pcall(function()
+                        WindUI:Notify({
+                            Title = "🛡️ Moderação (Chat)", 
+                            Content = "Comando ;jump executado em " .. targetPlayer.Name, 
+                            Duration = 2
+                        })
+                    end)
+                end
+            end
+        end
+    end
+end
+
+-- Escuta as mensagens enviadas no chat do jogo
+local function aoFalarJump(message)
+    local msgLower = string.lower(message)
+    
+    -- Verifica se a mensagem começa exatamente com ";jump "
+    if string.sub(msgLower, 1, 6) == ":jump " then
+        -- Extrai tudo o que foi digitado após o espaço (o nome do alvo)
+        local nomeDigitado = string.sub(message, 7)
+        executarJumpPorChat(nomeDigitado)
+    end
+end
+
+-- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
+if localPlayer and localPlayer:IsA("Player") then
+    localPlayer.Chatted:Connect(aoFalarJump)
+end
+
+-- ====================================================================
+-- SISTEMA DE COMANDOS VIA CHAT PARA ;BRING (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local function executarBringPorChat(nomeDigitado)
+    if nomeDigitado == "" then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    
+    -- Encontra o alvo baseado no início do Username ou DisplayName (== 1)
+    local targetPlayer = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            targetPlayer = player
+            break
+        end
+    end
+    
+    if targetPlayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        
+        if trafficCones then
+            -- Dispara a notificação visual na WindUI do LocalPlayer
+            pcall(function()
+                WindUI:Notify({
+                    Title = "🔨 Bring Iniciado (Chat)", 
+                    Content = "Monitorando perna de " .. targetPlayer.Name .. ". O bring ocorrerá quando ele sentar.", 
+                    Duration = 3
+                })
+            end)
+
+            task.spawn(function()
+                local finalizado = false
+
+                -- Loop focado no alvo até ele sentar
+                while targetPlayer and targetPlayer.Parent == Players and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") do
+                    if finalizado then break end
+
+                    local character = targetPlayer.Character
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    
+                    if humanoid and humanoid.Health <= 0 then
+                        break
+                    end
+                    
+                    -- Fallback padrão caso a perna suma temporariamente
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    local alvoSentou = false
+                    
+                    -- SE O ALVO SENTAR: Teleporta a cadeira para a sua posição (LocalPlayer)
+                    if humanoid and (humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart) then
+                        if localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                            -- Posiciona um pouco à frente do seu personagem para não travar um dentro do outro
+                            destinoPunishCFrame = localPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3)
+                        end
+                        alvoSentou = true
+                        
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        -- Se NÃO estiver sentado, segue estritamente a perna direita (R6 / R15)
+                        local pernaDireita = character:FindFirstChild("RightLeg") 
+                            or character:FindFirstChild("RightLowerLeg") 
+                            or character:FindFirstChild("Right Leg")
+                        
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+                    
+                    local props = {trafficCones:FindFirstChild("Prop" .. game.Players.LocalPlayer.Name)}
+                    
+                    if #props > 0 then
+                        for _, prop in pairs(props) do
+                            if not (targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")) then break end
+                            
+                            local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                            if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                task.spawn(function()
+                                    pcall(function()
+                                        setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                    end)
+                                end)
+                            end
+                        end
+                    end
+                    
+                    if alvoSentou then
+                        finalizado = true
+                        task.wait(0.1) -- Garante que a cadeira replique até você antes de sumir com os cones
+                        
+                        pcall(function()
+                            local reFolder = ReplicatedStorage:FindFirstChild("RE")
+                            local clearEvent = reFolder and reFolder:FindFirstChild("1Clea1rTool1s")
+                            if clearEvent then
+                                clearEvent:FireServer("ClearAllProps")
+                            end
+                        end)
+                        break 
+                    end
+                    
+                    task.wait(0.1)
+                end
+                
+                pcall(function()
+                    WindUI:Notify({
+                        Title = "✅ Comando Executado (Chat)", 
+                        Content = "Alvo trazido e props limpos.", 
+                        Duration = 5
+                    })
+                end)
+            end)
+        end
+    end
+end
+
+-- Escuta as mensagens enviadas no chat do jogo
+local function aoFalarBring(message)
+    local msgLower = string.lower(message)
+    
+    -- Verifica se a mensagem começa exatamente com ":bring "
+    if string.sub(msgLower, 1, 7) == ":bring " then
+        -- Extrai tudo o que foi digitado após o espaço (o nome do alvo)
+        local nomeDigitado = string.sub(message, 8)
+        executarBringPorChat(nomeDigitado)
+    end
+end
+
+local LoopAtivo = false
+
+local function ExecutarKick(nomeDigitado)
+    if not nomeDigitado or nomeDigitado == "" then return end
+    if LoopAtivo then return end
+    
+    local Players = game:GetService("Players")
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    local kickedplayer = nil
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            kickedplayer = player
+            break
+        end
+    end
+    
+    if kickedplayer then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        if not trafficCones then return end
+        
+        LoopAtivo = true
+        
+        task.spawn(function()
+            while LoopAtivo and kickedplayer and kickedplayer.Parent == Players do
+                local character = kickedplayer.Character
+                if character and character:FindFirstChild("HumanoidRootPart") then
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    if humanoid and humanoid.Health > 0 then
+                        local destinoPunishCFrame = targetHRP.CFrame
+                        if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                            destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                            local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                            if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                pcall(function()
+                                    if cadeiraFisica.Anchored then
+                                        cadeiraFisica.Anchored = false
+                                    end
+                                end)
+                            end
+                        else
+                            local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                            if pernaDireita and pernaDireita:IsA("BasePart") then
+                                destinoPunishCFrame = pernaDireita.CFrame
+                            end
+                        end
+                        local props = trafficCones:GetChildren()
+                        if #props > 0 then
+                            for _, prop in pairs(props) do
+                                if not LoopAtivo then break end
+                                local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                    task.spawn(function()
+                                        pcall(function()
+                                            setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                        end)
+                                    end)
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(0.1) 
+            end
+            
+            LoopAtivo = false
+        end)
+    end
+end
+
+game:GetService("TextChatService").SendingMessage:Connect(function(textChatMessage)
+    local message = textChatMessage.Text
+    local msgLower = string.lower(message)
+    if string.sub(msgLower, 1, 6) == ":kick " then
+        ExecutarKick(string.sub(message, 7))
+    end
+end)
+
+local ListaBanidos = {}
+
+local function ExecutarBan(nomeDigitado)
+    if not nomeDigitado or nomeDigitado == "" then return end
+    
+    local Players = game:GetService("Players")
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    local target = nil
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if string.find(string.lower(player.Name), string.lower(nomeDigitado)) == 1 or string.find(string.lower(player.DisplayName), string.lower(nomeDigitado)) == 1 then
+            target = player
+            break
+        end
+    end
+    
+    if target then
+        local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+        if not trafficCones then return end
+        
+        local targetUserId = target.UserId
+        if ListaBanidos[targetUserId] then return end
+        
+        ListaBanidos[targetUserId] = target.Name
+        
+        task.spawn(function()
+            while ListaBanidos[targetUserId] do
+                local currentTarget = Players:GetPlayerByUserId(targetUserId)
+                if currentTarget and currentTarget.Character and currentTarget.Character:FindFirstChild("HumanoidRootPart") then
+                    local character = currentTarget.Character
+                    local targetHRP = character.HumanoidRootPart
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    
+                    if humanoid and humanoid.Health > 0 then
+                        local velocidade = targetHRP.AssemblyLinearVelocity
+                        local destinoPunishCFrame = targetHRP.CFrame
+                        
+                        if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                            destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                            local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                            if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                                pcall(function()
+                                    if cadeiraFisica.Anchored then
+                                        cadeiraFisica.Anchored = false
+                                    end
+                                end)
+                            end
+                        else
+                            local baseCFrame = targetHRP.CFrame
+                            local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                            if pernaDireita and pernaDireita:IsA("BasePart") then
+                                baseCFrame = pernaDireita.CFrame
+                            end
+                            
+                            if velocidade.Magnitude > 1 then
+                                destinoPunishCFrame = baseCFrame + (velocidade * 0.15)
+                            else
+                                destinoPunishCFrame = baseCFrame
+                            end
+                        end
+                        
+                        local props = trafficCones:GetChildren()
+                        if #props > 0 then
+                            for _, prop in pairs(props) do
+                                if not ListaBanidos[targetUserId] then break end
+                                local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                                if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                                    task.spawn(function()
+                                        pcall(function()
+                                            setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                        end)
+                                    end)
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+end
+
+game:GetService("TextChatService").SendingMessage:Connect(function(textChatMessage)
+    local message = textChatMessage.Text
+    local msgLower = string.lower(message)
+    if string.sub(msgLower, 1, 5) == ":ban " then
+        ExecutarBan(string.sub(message, 6))
+    end
+end)
+
+local function ExecutarUnban()
+    ListaBanidos = {}
+end
+
+game:GetService("TextChatService").SendingMessage:Connect(function(textChatMessage)
+    if string.lower(textChatMessage.Text) == ":unban" then
+        ExecutarUnban()
+    end
+end)
+
+-- ====================================================================
+-- SISTEMA DE INTERFACE VISUAL PARA ;CMDS (COLE NO FINAL DO ARQUIVO)
+-- ====================================================================
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local localPlayer = Players.LocalPlayer
+
+local function exibirListaDeComandos()
+    -- Evita criar telas duplicadas se já estiver aberta
+    if CoreGui:FindFirstChild("Comandos_ListGUI") then 
+        CoreGui["Comandos_ListGUI"]:Destroy() 
+    end
+
+    -- Criação da ScreenGui principal presa à CoreGui (protegida contra reset)
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "Comandos_ListGUI"
+    screenGui.ResetOnSpawn = false
+    screenGui.Parent = CoreGui
+
+    -- Frame Principal da Janela
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Name = "MainFrame"
+    mainFrame.Size = UDim2.new(0, 350, 0, 250)
+    mainFrame.Position = UDim2.new(0.5, -175, 0.5, -125) -- Centralizado na tela
+    mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    mainFrame.BorderSizePixel = 0
+    mainFrame.Active = true
+    mainFrame.Draggable = true -- Permite arrastar a janela pela tela
+    mainFrame.Parent = screenGui
+
+    -- Cantos arredondados para o Frame Principal
+    local frameCorner = Instance.new("UICorner")
+    frameCorner.CornerRadius = UDim.new(0, 8)
+    frameCorner.Parent = mainFrame
+
+    -- Título da Janela
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Name = "Title"
+    titleLabel.Size = UDim2.new(1, -40, 0, 35)
+    titleLabel.Position = UDim2.new(0, 15, 0, 0)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Text = "📜 Lista de Comandos Disponíveis"
+    titleLabel.TextColor3 = Color3.fromRGB(240, 240, 245)
+    titleLabel.TextSize = 15
+    titleLabel.Font = Enum.Font.SourceSansBold
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.Parent = mainFrame
+
+    -- Botão Fechar (X)
+    local closeButton = Instance.new("TextButton")
+    closeButton.Name = "CloseButton"
+    closeButton.Size = UDim2.new(0, 30, 0, 30)
+    closeButton.Position = UDim2.new(1, -35, 0, 2)
+    closeButton.BackgroundTransparency = 1
+    closeButton.Text = "✕"
+    closeButton.TextColor3 = Color3.fromRGB(180, 180, 190)
+    closeButton.TextSize = 16
+    closeButton.Font = Enum.Font.SourceSansBold
+    closeButton.Parent = mainFrame
+
+    closeButton.MouseButton1Click:Connect(function()
+        screenGui:Destroy()
+    end)
+
+    -- Container da Lista de Comandos
+    local scrollingFrame = Instance.new("ScrollingFrame")
+    scrollingFrame.Name = "CommandsContainer"
+    scrollingFrame.Size = UDim2.new(1, -20, 1, -50)
+    scrollingFrame.Position = UDim2.new(0, 10, 0, 40)
+    scrollingFrame.BackgroundTransparency = 1
+    scrollingFrame.BorderSizePixel = 0
+    scrollingFrame.ScrollBarThickness = 4
+    scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(100, 100, 110)
+    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0) -- Cresce automaticamente
+    scrollingFrame.Parent = mainFrame
+
+    -- Alinhamento automático dos itens da lista
+    local uiListLayout = Instance.new("UIListLayout")
+    uiListLayout.Padding = UDim.new(0, 5)
+    uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    uiListLayout.Parent = scrollingFrame
+
+    -- Ajusta o Canvas da lista conforme novos itens são adicionados
+    uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 10)
+    end)
+
+    -- Definição dos comandos que aparecem na lista
+    local listaCmds = {
+        {Comando = ":punish [alvo]", Desc = "Teleporta os cones para a perna. Se sentar, vai pro limbo."},
+        {Comando = ":kill [alvo]", Desc = "Gruda os cones na perna e limpa props ao matar no limbo."},
+        {Comando = ":jail [alvo]", Desc = "Prende o jogador no cofre do banco ao sentar e limpa props."},
+        {Comando = ":cmds", Desc = "Abre esta interface visual contendo a lista de comandos."},
+        {Comando = ":bring [alvo]", Desc = "traz o jogador até você, depois limpa os Props."},
+        {Comando = ":jump [alvo]", Desc = "pega os Props trampolim e teleporta na perna e limpa os itens."},
+    }
+
+    -- Cria visualmente cada linha da lista
+    for i, cmdInfo in ipairs(listaCmds) do
+        local itemFrame = Instance.new("Frame")
+        itemFrame.Name = "Cmd_" .. i
+        itemFrame.Size = UDim2.new(1, -5, 0, 42)
+        itemFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+        itemFrame.BorderSizePixel = 0
+        itemFrame.Parent = scrollingFrame
+
+        local itemCorner = Instance.new("UICorner")
+        itemCorner.CornerRadius = UDim.new(0, 5)
+        itemCorner.Parent = itemFrame
+
+        -- Texto do Comando (Ex: ;punish [alvo])
+        local cmdText = Instance.new("TextLabel")
+        cmdText.Size = UDim2.new(1, -10, 0, 20)
+        cmdText.Position = UDim2.new(0, 8, 0, 2)
+        cmdText.BackgroundTransparency = 1
+        cmdText.Text = cmdInfo.Comando
+        cmdText.TextColor3 = Color3.fromRGB(85, 170, 255) -- Cor azulada de destaque
+        cmdText.TextSize = 13
+        cmdText.Font = Enum.Font.SourceSansBold
+        cmdText.TextXAlignment = Enum.TextXAlignment.Left
+        cmdText.Parent = itemFrame
+
+        -- Descrição do Comando
+        local descText = Instance.new("TextLabel")
+        descText.Size = UDim2.new(1, -10, 0, 18)
+        descText.Position = UDim2.new(0, 8, 0, 20)
+        descText.BackgroundTransparency = 1
+        descText.Text = cmdInfo.Desc
+        descText.TextColor3 = Color3.fromRGB(170, 170, 180)
+        descText.TextSize = 12
+        descText.Font = Enum.Font.SourceSans
+        descText.TextXAlignment = Enum.TextXAlignment.Left
+        descText.Parent = itemFrame
+    end
+end
+
+-- Escuta a mensagem enviada no chat pelo LocalPlayer
+local function aoFalarCmds(message)
+    if string.lower(message) == ";cmds" then
+        executarJailPorChat = nil -- Proteção contra referências
+        exibirListaDeComandos()
+    end
+end
+
+-- Conecta o evento de chat garantindo a trava de segurança apenas para o seu usuário
+if localPlayer and localPlayer:IsA("Player") then
+    localPlayer.Chatted:Connect(aoFalarCmds)
+end
+
+local Inform = Window:Tab({
+   Title = "Inform",
+   })
+
+local Players = game:GetService("Players")
+
+-- NOTA: Certifique-se de que a sua variável da Wind UI esteja carregada no topo do script.
+-- Exemplo: local WindUI = loadstring(game:HttpGet(...))()
+
+-- Função de busca inteligente por iniciais ou parte do nome
+local function encontrarJogadorPorIniciais(texto)
+    local textoMinusculo = string.lower(texto)
+    for _, jogador in pairs(Players:GetPlayers()) do
+        local nickMinusculo = string.lower(jogador.Name)
+        local displayMinusculo = string.lower(jogador.DisplayName)
+        
+        -- Verifica se o texto digitado bate com o início do Nick ou Display Name
+        if string.sub(nickMinusculo, 1, #textoMinusculo) == textoMinusculo or 
+           string.sub(displayMinusculo, 1, #textoMinusculo) == textoMinusculo then
+            return jogador
+        end
+    end
+    return nil
+end
+
+-- 1. Caixa de Texto para você digitar as iniciais do jogador
+local PlayerInput = Inform:Input({
+    Title = "Nome do Infrator",
+    Placeholder = "Jogador Infrator...",
+    Callback = function(text)
+        _G.TargetPlayerName = text
+    end
+})
+
+-- 2. Botão para Buscar e Copiar o ID da Camisa (Shirt)
+Inform:Button({
+    Title = "Copiar ID da Camisa",
+    Desc = "Busca por iniciais e copia o ID da camisa",
+    Callback = function()
+        local targetName = _G.TargetPlayerName
+        if not targetName or targetName == "" then
+            WindUI:Notify({Title = "Erro", Content = "Digite as iniciais de um jogador!", Type = "Error"})
+            return
+        end
+        
+        local targetPlayer = encontrarJogadorPorIniciais(targetName)
+        
+        if targetPlayer and targetPlayer.Character then
+            local shirt = targetPlayer.Character:FindFirstChildOfClass("Shirt")
+            if shirt and shirt.ShirtTemplate ~= "" then
+                local shirtId = string.match(shirt.ShirtTemplate, "%d+")
+                if shirtId then
+                    setclipboard(shirtId)
+                    WindUI:Notify({
+                        Title = "Sucesso!",
+                        Content = "ID da Camisa de @" .. targetPlayer.Name .. " copiado!",
+                        Type = "Success"
+                    })
+                else
+                    WindUI:Notify({Title = "Aviso", Content = "Falha ao extrair números do ID.", Type = "Warning"})
+                end
+            else
+                WindUI:Notify({Title = "Aviso", Content = "O jogador não está usando camisa do catálogo.", Type = "Warning"})
+            end
+        else
+            WindUI:Notify({Title = "Erro", Content = "Nenhum jogador encontrado com essas iniciais.", Type = "Error"})
+        end
+    end
+})
+
+-- 3. Botão para Buscar e Copiar o ID da Calça (Pants)
+Inform:Button({
+    Title = "Copiar ID da Calça",
+    Desc = "Busca por iniciais e copia o ID da calça",
+    Callback = function()
+        local targetName = _G.TargetPlayerName
+        if not targetName or targetName == "" then
+            WindUI:Notify({Title = "Erro", Content = "Digite as iniciais de um jogador!", Type = "Error"})
+            return
+        end
+        
+        local targetPlayer = encontrarJogadorPorIniciais(targetName)
+        
+        if targetPlayer and targetPlayer.Character then
+            local pants = targetPlayer.Character:FindFirstChildOfClass("Pants")
+            if pants and pants.PantsTemplate ~= "" then
+                local pantsId = string.match(pants.PantsTemplate, "%d+")
+                if pantsId then
+                    setclipboard(pantsId)
+                    WindUI:Notify({
+                        Title = "Sucesso!",
+                        Content = "ID da Calça de @" .. targetPlayer.Name .. " copiado!",
+                        Type = "Success"
+                    })
+                else
+                    WindUI:Notify({Title = "Aviso", Content = "Falha ao extrair números do ID.", Type = "Warning"})
+                end
+            else
+                WindUI:Notify({Title = "Aviso", Content = "O jogador não está usando calça do catálogo.", Type = "Warning"})
+            end
+        else
+            WindUI:Notify({Title = "Erro", Content = "Nenhum jogador encontrado com essas iniciais.", Type = "Error"})
+        end
+    end
+})
+
+-- 4. Botão para Buscar e Copiar o ID do Pacote de Animação
+Inform:Button({
+    Title = "Copiar ID do Pacote de Animação",
+    Desc = "Busca por iniciais e copia o ID do pacote de animação equipado",
+    Callback = function()
+        local targetName = _G.TargetPlayerName
+        if not targetName or targetName == "" then
+            WindUI:Notify({Title = "Erro", Content = "Digite as iniciais de um jogador!", Type = "Error"})
+            return
+        end
+        
+        local targetPlayer = encontrarJogadorPorIniciais(targetName)
+        
+        if targetPlayer and targetPlayer.Character then
+            local humanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if humanoid then
+                local ok, desc = pcall(function()
+                    return humanoid:GetAppliedDescription()
+                end)
+                
+                -- Lê o ID da animação principal do pacote (IdleAnimation é o padrão de referência dos pacotes)
+                if ok and desc then
+                    local pacoteId = desc.IdleAnimation
+                    if pacoteId and pacoteId > 0 then
+                        setclipboard(tostring(pacoteId))
+                        WindUI:Notify({
+                            Title = "Sucesso!",
+                            Content = "ID do Pacote de Animação de @" .. targetPlayer.Name .. " copiado!",
+                            Type = "Success"
+                        })
+                    else
+                        WindUI:Notify({Title = "Aviso", Content = "O jogador está usando a animação padrão da Roblox.", Type = "Warning"})
+                    end
+                else
+                    WindUI:Notify({Title = "Aviso", Content = "Não foi possível ler a descrição do avatar.", Type = "Warning"})
+                end
+            end
+        else
+            WindUI:Notify({Title = "Erro", Content = "Nenhum jogador encontrado com essas iniciais.", Type = "Error"})
+        end
+    end
+})
+
+local Client = Window:Tab({
+   Title = "Client",
+})
+-- ============================================================
+-- RECURSO: FullBright (Brilho Máximo) para a aba Client
+-- ============================================================
+
+local FullBrightAtivo = false
+local Iluminacao = game:GetService("Lighting")
+
+-- Guarda os valores originais do jogo para poder restaurar quando desligar
+local SombrasOriginais = Iluminacao.GlobalShadows
+local BrilhoOriginal = Iluminacao.Brightness
+local LuzAmbienteOriginal = Iluminacao.Ambient
+local LuzExternaOriginal = Iluminacao.OutdoorAmbient
+
+Client:Toggle({
+    Title = "Luz para a noite para o Client",
+    Desc = "Remove todas as sombras e a escuridão da noite localmente",
+    Value = false,
+    Callback = function(estado)
+        FullBrightAtivo = estado
+        
+        if FullBrightAtivo then
+            -- Força tudo a ficar totalmente iluminado e sem sombras
+            Iluminacao.GlobalShadows = false
+            Iluminacao.Brightness = 3
+            Iluminacao.Ambient = Color3.fromRGB(255, 255, 255)
+            Iluminacao.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+            
+            WindUI:Notify({
+                Title = "💡 Iluminação Ativada", 
+                Content = "Modo FullBright ativado localmente.", 
+                Duration = 2
+            })
+        else
+            -- Restaura os padrões originais do mapa (volta a ter noite/sombras)
+            Iluminacao.GlobalShadows = SombrasOriginais
+            Iluminacao.Brightness = BrilhoOriginal
+            Iluminacao.Ambient = LuzAmbienteOriginal
+            Iluminacao.OutdoorAmbient = LuzExternaOriginal
+            
+            WindUI:Notify({
+                Title = "🌑 Iluminação Restaurada", 
+                Content = "Configurações visuais originais redefinidas.", 
+                Duration = 2
+            })
+        end
+    end
+})
+
+-- Loop de segurança em segundo plano (Opcional, mas recomendado)
+-- Alguns jogos tentam forçar a noite de volta a cada segundo. Isso garante que o brilho continue ativo.
+task.spawn(function()
+    while true do
+        if FullBrightAtivo then
+            Iluminacao.GlobalShadows = false
+            Iluminacao.Brightness = 3
+            Iluminacao.Ambient = Color3.fromRGB(255, 255, 255)
+            Iluminacao.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        end
+        task.wait(0.5) -- Checa e força a cada meio segundo de forma leve
+    end
+end)
+
+local Security = Window:Tab({
+   Title = "Security",
+})
+
+-- ============================================================
+-- ABA 5: SECURITY (Scanner Automático e Auditoria de Segurança)
+-- ============================================================
+local AlvoPath = game:GetService("ReplicatedStorage"):WaitForChild("RE", 5)
+
+if AlvoPath then
+    local nomesEventos = {}
+    local nomesFunctions = {}
+    local totalContado = 0
+
+    -- 1. Varre a pasta RE e separa os nomes por tipo de Remoto
+    for _, objeto in ipairs(AlvoPath:GetDescendants()) do
+        if objeto:IsA("RemoteEvent") then
+            table.insert(nomesEventos, objeto.Name)
+            totalContado = totalContado + 1
+        elseif objeto:IsA("RemoteFunction") then
+            table.insert(nomesFunctions, objeto.Name)
+            totalContado = totalContado + 1
+        end
+    end
+
+    -- 2. Concatena as tabelas de nomes em strings limpas separadas por vírgula
+    local textoEventos = #nomesEventos > 0 and table.concat(nomesEventos, ", ") or "Nenhum detectado"
+    local textoFunctions = #nomesFunctions > 0 and table.concat(nomesFunctions, ", ") or "Nenhum detectado"
+
+    -- 3. Exibe o resumo total em um parágrafo informativo
+    Security:Paragraph({
+        Title = "🔍 Relatório de Varredura para reportar remotos expostos para Não reportar para a voldex, e sim para explorar e criar mais funções(" .. tostring(totalContado) .. " encontrados)",
+        Desc = "Lista consolidada de todas as portas de comunicação abertas no diretório RE."
+    })
+
+    -- 4. Exibe TODOS os RemoteEvents juntos no parágrafo
+    Security:Paragraph({
+        Title = "📡 RemoteEvents Encontrados",
+        Desc = textoEventos -- Exemplo de saída: 1Too1l, 1Clea1rT1oo1ls, HouseRemote
+    })
+
+    -- 5. Exibe TODAS as RemoteFunctions juntas no parágrafo
+    Security:Paragraph({
+        Title = "⚡ RemoteFunctions Encontradas",
+        Desc = textoFunctions
+    })
+else
+    -- Alerta caso a pasta RE não exista no servidor atual
+    Security:Paragraph({
+        Title = "Erro de Auditoria",
+        Desc = "A pasta 'game.ReplicatedStorage.RE' não foi localizada no ambiente."
+    })
+end
+
+local Terms = Window:Tab({
+   Title = "Terms of Use",
+})
+
+Terms:Paragraph({
+   Title = "use este painel para como desejar, e de forma estratégica",
+   Desc = "estratégias: nunca discutir com imaturos e infantis no chat, aja nos bastidores e não deixe ninguém te ver.",
+})
+
+Terms:Paragraph({
+   Title = "se alguém te xingar ou tentar te insultar, não abra o chat, deixe o chat fechado e bloqueie a pessoa, quando você ver um insulto, ignore e lembre-se, você está utilizando o painel PromptR, o painel de falsa administração com a maior força bruta já criado. por isso, seja responsável e não prejudique os jogadores pacíficos",
+Desc = "e se você ir para o jogo de insultos do infantil, não responda e não ligue, denuncie por 'bullyng' e 'palavrões', seja frio",
+})
+
+Terms:Button({
+   Title = "Ir aos Bastidores",
+   Desc = "vai até os Bastidores, você fica invisível, quem ir até você vai morrer em loop na maioria",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(99999999999999999999999999999, -100, -99999999999999999999999999)
+
+wait(0.5)
+
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Anchored = true
+end
+})
+
+Terms:Button({
+   Title = "Voltar dos Bastidores",
+   Desc = "volta dos Bastidores e você reaparece",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(0, 100, 0)
+
+wait(1)
+
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Anchored = false
+end
+})
+
+local Kernel = Window:Tab({
+   Title = "Kernel",
+})
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local LocalPlayer = Players.LocalPlayer
+
+local NAOPODE = {
+    "quer ser meu namorado?",
+    "quer ser minha namorada?",
+    "quer ser meu dono?",
+    "quer ser minha dona?",
+    "oi mor",
+    "vd",
+    "oi vida",
+    "oi amr",
+    "tem dona?",
+    "tem dono?",
+    "oi amor",
+    "dono",
+    "dona",
+    "nmr",
+    "nmrd",
+    "gato",
+    "gata",
+    "gatinha",
+    "gatinho",
+    "lindo",
+    "linda",
+    "gostosa",
+    "gostoso",
+    "gsz",
+    "gstz",
+    "nm",
+    "namo",
+    "quer ficar comigo",
+}
+
+local PunishAtivo = false
+local ConexoesChat = {}
+
+local function contemFraseProibida(mensagem)
+    local msgLimpa = string.gsub(string.lower(mensagem), "%?", "")
+    
+    for _, frase in ipairs(NAOPODE) do
+        local fraseLimpa = string.gsub(string.lower(frase), "%?", "")
+        if string.find(msgLimpa, fraseLimpa, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function iniciarPunishNoAlvo(targetPlayer)
+    if not targetPlayer or targetPlayer == LocalPlayer then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+    if not trafficCones then return end
+
+    task.spawn(function()
+        while PunishAtivo and targetPlayer and targetPlayer.Parent == Players do
+            local character = targetPlayer.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = character.HumanoidRootPart
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                
+                if humanoid and humanoid.Health > 0 then
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    
+                    if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                        destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+
+                    local props = trafficCones:GetChildren()
+                    for _, prop in pairs(props) do
+                        if not PunishAtivo then break end
+                        local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                        if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                            task.spawn(function()
+                                pcall(function()
+                                    setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                end)
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.1)
+        end
+    end)
+end
+
+local function monitorarJogador(player)
+    if player == LocalPlayer then return end
+    
+    local conn = player.Chatted:Connect(function(msg)
+        if PunishAtivo and contemFraseProibida(msg) then
+            iniciarPunishNoAlvo(player)
+        end
+    end)
+    table.insert(ConexoesChat, conn)
+end
+
+TextChatService.MessageReceived:Connect(function(textChatMessage)
+    if not PunishAtivo then return end
+    local textSource = textChatMessage.TextSource
+    if textSource then
+        local sender = Players:GetPlayerByUserId(textSource.UserId)
+        if sender and sender ~= LocalPlayer and contemFraseProibida(textChatMessage.Text) then
+            iniciarPunishNoAlvo(sender)
+        end
+    end
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    monitorarJogador(player)
+end
+Players.PlayerAdded:Connect(monitorarJogador)
+
+local Toggle = Kernel:Toggle({
+    Title = "prohibited terms to punish offenders",
+    Desc = "As soon as PromptR detects online dating, it automatically punishes the user.",
+    Value = false,
+    Callback = function(state)
+        PunishAtivo = state
+    end
+})
+
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+local LocalPlayer = Players.LocalPlayer
+
+local FAKEFRIEND = {
+    "quer ser meu amigo?",
+    "quer ser minha amiga?",
+    "são meus amigos",
+    "são minhas amigas",
+    "amg",
+    "amigo",
+    "amiga",
+    "quero ser sua amiga",
+    "quero ser seu amigo",
+    "somos amigos",
+    "migo",
+    "miga",
+    "amizade",
+}
+
+local PunishFakeFriendAtivo = false
+local ConexoesChatFakeFriend = {}
+
+local function contemFraseFakeFriend(mensagem)
+    local msgLimpa = string.gsub(string.lower(mensagem), "%?", "")
+    
+    for _, frase in ipairs(FAKEFRIEND) do
+        local fraseLimpa = string.gsub(string.lower(frase), "%?", "")
+        if string.find(msgLimpa, fraseLimpa, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function iniciarPunishFakeFriend(targetPlayer)
+    if not targetPlayer or targetPlayer == LocalPlayer then return end
+    
+    local WorkspaceCom = workspace:FindFirstChild("WorkspaceCom")
+    local trafficCones = WorkspaceCom and WorkspaceCom:FindFirstChild("001_TrafficCones")
+    if not trafficCones then return end
+
+    task.spawn(function()
+        while PunishFakeFriendAtivo and targetPlayer and targetPlayer.Parent == Players do
+            local character = targetPlayer.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local targetHRP = character.HumanoidRootPart
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                
+                if humanoid and humanoid.Health > 0 then
+                    local destinoPunishCFrame = targetHRP.CFrame
+                    
+                    if humanoid.Sit or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat") or humanoid.SeatPart then
+                        destinoPunishCFrame = CFrame.new(99999999999999, -501, -9999999999999999)
+                        local cadeiraFisica = humanoid.SeatPart or character:FindFirstChild("Seat") or character:FindFirstChild("VehicleSeat")
+                        if cadeiraFisica and cadeiraFisica:IsA("BasePart") then
+                            pcall(function()
+                                if cadeiraFisica.Anchored then
+                                    cadeiraFisica.Anchored = false
+                                end
+                            end)
+                        end
+                    else
+                        local pernaDireita = character:FindFirstChild("RightLeg") or character:FindFirstChild("RightLowerLeg") or character:FindFirstChild("Right Leg")
+                        if pernaDireita and pernaDireita:IsA("BasePart") then
+                            destinoPunishCFrame = pernaDireita.CFrame
+                        end
+                    end
+
+                    local props = trafficCones:GetChildren()
+                    for _, prop in pairs(props) do
+                        if not PunishFakeFriendAtivo then break end
+                        local setCFrameRemote = prop:FindFirstChild("SetCurrentCFrame")
+                        if setCFrameRemote and setCFrameRemote:IsA("RemoteFunction") then
+                            task.spawn(function()
+                                pcall(function()
+                                    setCFrameRemote:InvokeServer(destinoPunishCFrame)
+                                end)
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.1)
+        end
+    end)
+end
+
+local function confirmarPunicaoFakeFriend(targetPlayer, mensagemEnviada)
+    if not targetPlayer or targetPlayer == LocalPlayer then return end
+
+    Window:Dialog({
+        Title = "PromptR asks",
+        Content = "Can I punish " .. targetPlayer.Name .. "?",
+        Buttons = {
+            {
+                Title = "Yes, punish",
+                Callback = function()
+                    WindUI:Notify({
+                        Title = "PromptR Says",
+                        Content = "Forbidden word --> I was authorized --> ATTACK",
+                        Duration = 4
+                    })
+                    iniciarPunishFakeFriend(targetPlayer)
+                end
+            },
+            {
+                Title = "No, it is allowed.",
+                Callback = function()
+                    WindUI:Notify({
+                        Title = "PromptR Says",
+                        Content = "Forbidden word --> I was not authorized --> ignore",
+                        Duration = 4
+                    })
+                end
+            }
+        }
+    })
+end
+
+local function monitorarJogadorFakeFriend(player)
+    if true then return end
+    if player == LocalPlayer then return end
+    
+    local conn = player.Chatted:Connect(function(msg)
+        if PunishFakeFriendAtivo and contemFraseFakeFriend(msg) then
+            confirmarPunicaoFakeFriend(player, msg)
+        end
+    end)
+    table.insert(ConexoesChatFakeFriend, conn)
+end
+
+TextChatService.MessageReceived:Connect(function(textChatMessage)
+    if not PunishFakeFriendAtivo then return end
+    local textSource = textChatMessage.TextSource
+    if textSource then
+        local sender = Players:GetPlayerByUserId(textSource.UserId)
+        if sender and sender ~= LocalPlayer and contemFraseFakeFriend(textChatMessage.Text) then
+            confirmarPunicaoFakeFriend(sender, textChatMessage.Text)
+        end
+    end
+end)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    monitorarJogadorFakeFriend(player)
+end
+Players.PlayerAdded:Connect(monitorarJogadorFakeFriend)
+
+Kernel:Toggle({
+    Title = "prohibited terms to punishing offenders",
+    Desc = "You need to authorize the panel for it to punish the words of FakeFriend.",
+    Value = false,
+    Callback = function(state)
+        PunishFakeFriendAtivo = state
+    end
+})
+
+local FastBoot = Kernel:Section({
+   Title = "FastBoot",
+   Icon = "cpu",
+})
+
+local BruteMode
+local BruteResistance = false
+local RootFileSpace
+
+FastBoot:Button({
+   Title = "Root",
+   Desc = "Para virar superusuário",
+   Callback = function()
+      Window:SetTitle("PromptR (Re-Continued): (Root#"..User.DisplayName..")-[~]")
+      WindUI:SetTheme("Crimson")
+
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = true
+
+      if not BruteMode then
+         BruteMode = Instance.new("Sound")
+         BruteMode.Name = "BrutalPromptR"
+         BruteMode.Parent = game:GetService("SoundService")
+         BruteMode.SoundId = "rbxassetid://1845819130"
+         BruteMode.Volume = 2
+         BruteMode.Looped = true
+         BruteMode:Play()
+      end
+
+if not BruteResistance then
+    BruteResistance = true
+    task.spawn(function()
+        while BruteResistance do
+            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+            if pasta then
+                for _, v in ipairs(pasta:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+            end
+            task.wait(0.2)
+        end
+    end)
+end
+   end
+})
+
+FastBoot:Button({
+   Title = "Exit",
+   Desc = "Para voltar ao usuário comum",
+   Callback = function()
+      Window:SetTitle("PromptR (Re-Continued): (User$"..User.DisplayName..")-[~]")
+      WindUI:SetTheme("Dark")
+
+      if BruteMode then
+         BruteMode:Destroy()
+         BruteMode = nil
+      end
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
+RootFileSpace:Lock()
+BruteResistance = false
+local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+if pasta then
+    for _, v in ipairs(pasta:GetDescendants()) do
+        if v:IsA("BasePart") then v.CanCollide = true end
+    end
+end
+end
+})
+
+RootFileSpace = Window:Tab({
+   Title = "#",
+   Icon = "cpu",
+})
+
+RootFileSpace:Button({
+    Title = "Mass Kick",
+    Desc = "#Hydra -T 'game:GetService('Players')/1Too1l",
+    Callback = function()
+        local player = game:GetService("Players").LocalPlayer
+        if not player then return end
+        local replicatedStorage = game:GetService("ReplicatedStorage")
+
+        local character = player.Character or player.CharacterAdded:Wait()
+        local rootpart = character:WaitForChild("HumanoidRootPart", 10)
+        if not rootpart then return end
+        local oldcf = rootpart.CFrame
+
+        local re = replicatedStorage:FindFirstChild("RE")
+        local toolRemote = re and re:FindFirstChild("1Too1l")
+        if not toolRemote then return end
+
+        -- Notificação inicial de encerramento solicitada
+        WindUI:Notify({ 
+            Title = "Congestion in: game:GetService('Players')", 
+            Content = "Mass Kick: Use 2 vezes rapidamente e espere uma notificação sumir e acione denovo mais duas vezes até o seu objetivo for alcançado", 
+            Duration = 17 
+        })
+
+        task.spawn(function()
+            for m = 1, 900 do
+                task.spawn(function()
+                    if toolRemote:IsA("RemoteFunction") then
+                        toolRemote:InvokeServer("PickingTools", "FireHose")
+                    else
+                        toolRemote:FireServer("PickingTools", "FireHose")
+                    end
+                end)
+
+                local backpack = player:FindFirstChild("Backpack")
+                if backpack then
+                    local fireHose = backpack:FindFirstChild("FireHose")
+                    if fireHose and fireHose:FindFirstChild("ToolSound") then
+                        fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
+                    end
+                end
+                if m % 15 == 0 then task.wait(0.5) end
+            end
+        end)
+
+        task.wait(0.4)
+        player.CharacterRemoving:Wait()
+        local newCharacter = player.CharacterAdded:Wait()
+        local newRootPart = newCharacter:WaitForChild("HumanoidRootPart", 15)
+        local humanoid = newCharacter:WaitForChild("Humanoid", 15)
+
+        if newRootPart and humanoid then
+            task.wait(0.7)
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            newRootPart.CFrame = oldcf
+            newRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end
+
+        task.wait(0.5)
+
+        local backpack = player:WaitForChild("Backpack", 10)
+        if backpack then
+            local items = backpack:GetChildren()
+            local equipCount = 0
+            for i = 1, #items do
+                local item = items[i]
+                if item:IsA("Tool") and item.Name == "FireHose" then
+                    equipCount = equipCount + 1
+                    task.defer(function() item.Parent = newCharacter end)
+                    if equipCount % 8 == 0 then task.wait(0.02) end 
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+})
+
+local Network = Window:Tab({
+   Title = "#Network",
+})
+
+local ServerNetwork = Network:Section({
+   Title = "negação de serviço & ataques de rede",
+ServerNetwork:Button({
+    Title = "Server's Network explode",
+    Desc = "efeitos colaterais para ambos jogadores ("..User.DisplayName..", jogadores)",
+    Callback = function()
+        local player = game:GetService("Players").LocalPlayer
+        if not player then return end
+        local replicatedStorage = game:GetService("ReplicatedStorage")
+
+        local character = player.Character or player.CharacterAdded:Wait()
+        local rootpart = character:WaitForChild("HumanoidRootPart", 10)
+        if not rootpart then return end
+        local oldcf = rootpart.CFrame
+
+        local re = replicatedStorage:FindFirstChild("RE")
+        local toolRemote = re and re:FindFirstChild("1Too1l")
+        if not toolRemote then return end
+
+        -- Notificação inicial de encerramento solicitada
+        WindUI:Notify({ 
+            Title = "blowing up the server network", 
+            Content = "a rede de jogadores vão ficar com lentidão. efeitos colaterais para os jogadores: rede lenta, queda de conexão, hardware oscilando (travamentos). efeitos colaterais para "..User.DisplayName..": pequeno travamento leve, itens irão congelar a tela se tentar pegá-los, uso maior de memória moderado. isso é uma negação de serviço", 
+            Duration = 17 
+        })
+
+        task.spawn(function()
+            for m = 1, 1990 do
+                task.spawn(function()
+                    if toolRemote:IsA("RemoteFunction") then
+                        toolRemote:InvokeServer("PickingTools", "FireHose")
+                    else
+                        toolRemote:FireServer("PickingTools", "FireHose")
+                    end
+                end)
+
+                local backpack = player:FindFirstChild("Backpack")
+                if backpack then
+                    local fireHose = backpack:FindFirstChild("FireHose")
+                    if fireHose and fireHose:FindFirstChild("ToolSound") then
+                        fireHose.ToolSound:FireServer("FireHose", "DestroyFireHose")
+                    end
+                end
+                if m % 15 == 0 then task.wait(0.3) end
+            end
+        end)
+
+        task.wait(0.3)
+        player.CharacterRemoving:Wait()
+        local newCharacter = player.CharacterAdded:Wait()
+        local newRootPart = newCharacter:WaitForChild("HumanoidRootPart", 15)
+        local humanoid = newCharacter:WaitForChild("Humanoid", 15)
+
+        if newRootPart and humanoid then
+            task.wait(0.7)
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+            newRootPart.CFrame = oldcf
+            newRootPart.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        end
+
+        task.wait(0.5)
+
+        local backpack = player:WaitForChild("Backpack", 10)
+        if backpack then
+            local items = backpack:GetChildren()
+            local equipCount = 0
+            for i = 1, #items do
+                local item = items[i]
+                if item:IsA("Tool") and item.Name == "FireHose" then
+                    equipCount = equipCount + 1
+                    task.defer(function() item.Parent = newCharacter end)
+                    if equipCount % 8 == 0 then task.wait(0.02) end 
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+})
+local Sniper = workspace.WorkspaceCom["001_CriminalWeapons"].GiveTools.Sniper.ClickDetector
+local Bomb = workspace.WorkspaceCom["001_CriminalWeapons"].GiveTools.Bomb.ClickDetector
+local spam = 200
+ServerNetwork:Dropdown({
+   Title = "quantidade do spam",
+   Desc = "Escolha a quantidade para spammar",
+   Values = {"100", "200", "500", "1000", "5000", "100000", "500000", 900000"},
+   Value = "200",
+   Callback = function(spamquantity)
+spam = tonumber(spamquantity)
+end
+})
+
+ServerNetwork:Button({
+   Title = "Spam Clickdetector ",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-137, -27, 240)
+
+WindUI:Notify({
+   Title = "aguarde 10 s e irá começar o spam. se seu hardware não aguenta a quantidade desejada ("..spam.."), que ele queira aguentar.",
+   Content = "o spam irá começar a spammar "..spam.." vezes seguidas em apenas 0.01 s",
+   Duration = 10
+})
+
+wait(10)
+
+for m = 1, spam do
+fireclickdetector(Sniper)
+task.wait(0.01)
+end
+})
+
+ServerNetwork:Button({
+   Title = "Spam Clickdetector",
+   Callback = function()
+game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-137, -27, 240)
+
+WindUI:Notify({
+   Title = "aguarde 10 s e irá começar o spam. se seu hardware não aguenta a quantidade desejada ("..spam.."), que ele queira aguentar.",
+   Content = "o spam irá começar a spammar "..spam.." vezes seguidas em apenas 0.01 s",
+   Duration = 10
+})
+
+wait(10)
+
+for m = 1, spam do
+fireclickdetector(Bomb)
+task.wait(0.01)
+end
+})
+game:GetService("CoreGui"):FindFirstChild("WindUI", true).Window.Frame.Main.Frame.ScrollingFrame.Frame:GetChildren()[9].Visible = false
+return true
+]]
