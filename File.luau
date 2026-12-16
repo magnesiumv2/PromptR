@@ -37,7 +37,6 @@ local InputAlvos = MainTab:Input({
         local jogadorEncontrado = nil
         for _, p in ipairs(Players:GetPlayers()) do
             if p ~= LocalPlayer then
-                -- Usando string.find para localizar o alvo por qualquer parte do Nome ou DisplayName
                 if string.find(string.lower(p.Name), argumento) or string.find(string.lower(p.DisplayName), argumento) then
                     jogadorEncontrado = p.Name
                     break
@@ -48,7 +47,7 @@ local InputAlvos = MainTab:Input({
         if jogadorEncontrado then
             AlvoSelecionado = jogadorEncontrado
         else
-            AlvoSelecionado = OpcaoSelecionada -- Mantém o texto bruto para o caso de strings globais ou carregamentos tardios
+            AlvoSelecionado = OpcaoSelecionada
         end
     end
 })
