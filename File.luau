@@ -265,7 +265,6 @@ end
 
 local AlvosPersistentes = {}
 
--- Botão 1: Acionar
 MainTab:Button({
     Title = ":kick",
     Callback = function()
