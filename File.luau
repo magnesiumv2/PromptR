@@ -469,7 +469,7 @@ Entry.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 Entry.BackgroundTransparency = 0
 
 local CommandView = Instance.new("ScrollingFrame")
-CommandView.Name = "Command View"
+CommandView.Name = "CommandView"
 CommandView.Parent = Entry
 CommandView.BackgroundTransparency = 1
 CommandView.Size = UDim2.new(0, 800, 0, 500)
