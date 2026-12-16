@@ -446,4 +446,104 @@ end
 Utility:Button({
    Title = "console",
    Callback = function()
-game:GetService("StarterPlayer")
+game:GetService("StarterPlayer"):SetCore("DevConsoleVisible", true)
+end
+})
+
+Utility:Button({
+   Title = "Terminal",
+   Callback = function()
+local PlayerGui = game:GetService("Players").LocalPlayer.PlayerGui
+
+local Prompt = Instance.new("ScreenGui")
+Prompt.Name = "Terminal"
+Prompt.ResetOnSpawn = false
+Prompt.Parent = PlayerGui
+
+local Entry = Instance.new("Frame")
+Entry.Name = "Prompt"
+Entry.Parent = Prompt
+Entry.Position = UDim2.new(0, 100, 0, -5)
+Entry.Size = UDim2.new(0, 800, 0,500)
+Entry.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Entry.BackgroundTransparency = 0
+
+local CommandView = Instance.new("ScrollingFrame")
+CommandView.Name = "Command View"
+CommandView.Parent = Entry
+CommandView.BackgroundTransparency = 1
+CommandView.Size = UDim2.new(0, 800, 0, 500)
+
+local commandBar = Instance.new("TextBox")
+commandBar.Name = "cmdbar"
+commandBar.Parent = CommandView
+commandBar.Position = UDim2.new(0, 0, 0, 0)
+commandBar.Text = ""
+commandBar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+commandBar.BackgroundTransparency = 1
+commandBar.TextWrap = true
+commandBar.Size = UDim2.new(0, 800, 0, 500)
+commandBar.MultiLine = true
+commandBar.PlaceholderText = "~#"
+commandBar.ClearTextOnFocus = false
+commandBar.TextColor3 = Color3.fromRGB(255, 255, 255)
+commandBar.TextSize = 15
+commandBar.TextXAlignment = Enum.TextXAlignment.Left
+commandBar.TextYAlignment = Enum.TextYAlignment.Top
+
+local Executeline = Instance.new("TextButton")
+Executeline.Name = "Enter"
+Executeline.Parent = Entry
+Executeline.Position = UDim2.new(0, -20, 0, 0)
+Executeline.Size = UDim2.new(0, 20, 0, 500)
+Executeline.Text = ">_"
+Executeline.TextColor3 = Color3.fromRGB(255, 255, 255)
+Executeline.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Executeline.BackgroundTransparency = 0
+Executeline.MouseButton1Click:Connect(function()
+local codigo =  commandBar.Text
+        if codigo == "" then return end
+
+        local sucesso, erro = pcall(function()
+            local func = loadstring(codigo)
+            if func then
+                func()
+            else
+                error("Syntax Error: The provided code is invalid.")
+            end
+        end)
+
+        if sucesso then
+            print(" ")
+        else
+            warn("[PmtR]: " .. tostring(erro))
+        end
+    end)
+
+local Exit = Instance.new("TextButton")
+Exit.Name = "Exit"
+Exit.Parent = Prompt
+Exit.Active = true
+Exit.Draggable = true
+Exit.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Exit.Size = UDim2.new(0, 20, 0, 20)
+Exit.Text = "X"
+Exit.TextColor3 = Color3.fromRGB(255, 255, 255)
+Exit.MouseButton1Click:Connect(function()
+game:GetService("Players").LocalPlayer.PlayerGui.Terminal.Prompt.Visible = false
+end)
+
+local Exit1 = Instance.new("TextButton")
+Exit1.Name = "Exit"
+Exit1.Parent = Prompt
+Exit1.Active = true
+Exit1.Draggable = true
+Exit1.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Exit1.Size = UDim2.new(0, 20, 0, 20)
+Exit1.Text = ">_"
+Exit1.TextColor3 = Color3.fromRGB(255, 255, 255)
+Exit1.MouseButton1Click:Connect(function()
+game:GetService("Players").LocalPlayer.PlayerGui.Terminal.Prompt.Visible = true
+end)
+end
+})
