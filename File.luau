@@ -404,3 +404,46 @@ MainTab:Button({
         task.wait(0.5)
     end
 })
+
+local Utility = Window:Tab({
+   Title = "Utilities",
+})
+
+local BruteResistance = false
+Utility:Button({
+   Title = "Anti FlingBall",
+   Callback = function()
+if not BruteResistance then
+    BruteResistance = true
+    task.spawn(function()
+        while BruteResistance do
+            local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+            if pasta then
+                for _, v in ipairs(pasta:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+            end
+            task.wait(0.2)
+        end
+    end)
+end
+   end
+})
+
+Utility:Button({
+   Title = "Disable Anti FlingBall",
+   Callback = function()
+BruteResistance = false
+local pasta = workspace:FindFirstChild("WorkspaceCom") and workspace.WorkspaceCom:FindFirstChild("001_SoccerBalls")
+if pasta then
+    for _, v in ipairs(pasta:GetDescendants()) do
+        if v:IsA("BasePart") then v.CanCollide = true end
+    end
+end
+end
+})
+
+Utility:Button({
+   Title = "console",
+   Callback = function()
+game:GetService("StarterPlayer")
