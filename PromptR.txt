@@ -2920,6 +2920,7 @@ local Network = Window:Tab({
 
 local ServerNetwork = Network:Section({
    Title = "negação de serviço & ataques de rede",
+})
 ServerNetwork:Button({
     Title = "Server's Network explode",
     Desc = "efeitos colaterais para ambos jogadores ("..User.DisplayName..", jogadores)",
