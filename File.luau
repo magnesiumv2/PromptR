@@ -67,7 +67,7 @@ local function AtualizarTextoBanidos()
     if #nomes > 0 then
         BanParagraph:SetDesc(" " .. table.concat(nomes, ", ") .. " ")
     else
-        BanParagraph:SetDesc("Nenhum")
+        BanParagraph:SetDesc("404")
     end
 end
 
