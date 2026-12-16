@@ -446,7 +446,7 @@ end
 Utility:Button({
    Title = "console",
    Callback = function()
-game:GetService("StarterPlayer"):SetCore("DevConsoleVisible", true)
+game:GetService("StarterGui"):SetCore("DevConsoleVisible", true)
 end
 })
 
