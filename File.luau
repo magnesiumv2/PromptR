@@ -335,9 +335,8 @@ MainTab:Button({
     end
 })
 
-ServerNetwork:Button({
-    Title = "Server's Network explode",
-    Desc = "efeitos colaterais para ambos jogadores ("..User.DisplayName..", jogadores)",
+MainTab:Button({
+    Title = ":shutdown clients",
     Callback = function()
         local player = game:GetService("Players").LocalPlayer
         if not player then return end
